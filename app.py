@@ -1328,9 +1328,9 @@ def admin_delete_application(app_id):
     app_num = row["app_number"] if row else f"#{app_id}"
     photo_file = row["photo_filename"] if row else None
 
-    cursor.execute("DELETE FROM applications WHERE id = ?", (app_id,))
     cursor.execute("DELETE FROM action_logs WHERE application_id = ?", (app_id,))
     cursor.execute("DELETE FROM approval_tokens WHERE application_id = ?", (app_id,))
+    cursor.execute("DELETE FROM applications WHERE id = ?", (app_id,))
     conn.commit()
     conn.close()
 

@@ -190,7 +190,7 @@ def init_db():
 
         CREATE TABLE IF NOT EXISTS approval_tokens (
             token TEXT PRIMARY KEY,
-            application_id INTEGER NOT NULL REFERENCES applications(id),
+            application_id INTEGER NOT NULL REFERENCES applications(id) ON DELETE CASCADE,
             stage TEXT NOT NULL,
             action TEXT NOT NULL,
             used INTEGER DEFAULT 0,
@@ -200,7 +200,7 @@ def init_db():
 
         CREATE TABLE IF NOT EXISTS action_logs (
             id SERIAL PRIMARY KEY,
-            application_id INTEGER NOT NULL REFERENCES applications(id),
+            application_id INTEGER NOT NULL REFERENCES applications(id) ON DELETE CASCADE,
             stage TEXT NOT NULL,
             action TEXT NOT NULL,
             actor_email TEXT,
