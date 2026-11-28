@@ -1322,15 +1322,28 @@ def admin_delete_application(app_id):
 
     conn = get_db()
     cursor = conn.cursor()
-    cursor.execute("SELECT app_number, full_name FROM applications WHERE id = ?", (app_id,))
+    cursor.execute("SELECT app_number, full_name, photo_filename FROM applications WHERE id = ?", (app_id,))
     row = cursor.fetchone()
     app_num = row["app_number"] if row else f"#{app_id}"
+    photo_file = row["photo_filename"] if row else None
 
     cursor.execute("DELETE FROM applications WHERE id = ?", (app_id,))
     cursor.execute("DELETE FROM action_logs WHERE application_id = ?", (app_id,))
     cursor.execute("DELETE FROM approval_tokens WHERE application_id = ?", (app_id,))
     conn.commit()
     conn.close()
+
+    # Also clean up any cached local files on disk
+    if photo_file:
+        try:
+            (UPLOAD_DIR / photo_file).unlink(missing_ok=True)
+        except Exception:
+            pass
+    try:
+        (LICENSE_DIR / f"license_{app_num}.png").unlink(missing_ok=True)
+        (LICENSE_DIR / f"license_{app_num}.pdf").unlink(missing_ok=True)
+    except Exception:
+        pass
     flash(f"Application {app_num} permanently deleted.", "info")
     return redirect(url_for("admin_dashboard"))
 
