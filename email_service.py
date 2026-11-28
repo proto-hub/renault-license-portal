@@ -49,7 +49,7 @@ def _send_email_worker(recipient: str, subject: str, html_content: str, attachme
     Internal worker that delivers email via Google Apps Script Webhook (Port 443 HTTPS) or SMTP.
     """
     # 1. First priority: Check if Google Apps Script Webhook is configured (bypasses Render SMTP port block via HTTPS Port 443)
-    webhook_url = os.getenv("GMAIL_WEBHOOK_URL", "").strip()
+    webhook_url = os.getenv("GMAIL_WEBHOOK_URL", "").strip().strip('"').strip("'")
     if webhook_url:
         try:
             payload = {
@@ -62,15 +62,21 @@ def _send_email_worker(recipient: str, subject: str, html_content: str, attachme
                     payload["attachment_base64"] = base64.b64encode(f.read()).decode("utf-8")
                     payload["attachment_name"] = Path(attachment_path).name
 
-            resp = requests.post(webhook_url, json=payload, timeout=20, allow_redirects=True)
+            resp = requests.post(webhook_url, json=payload, timeout=25, allow_redirects=True)
             if resp.status_code in [200, 201, 302]:
                 print(f"[HTTPS WEBHOOK SENT] to {recipient} via Google Apps Script")
                 record_email_log(recipient, subject, html_content, "SENT")
                 return True, "Email sent successfully via Google Apps Script Webhook"
             else:
-                print(f"[WEBHOOK WARNING] Status code {resp.status_code}: {resp.text}")
+                err_msg = f"Webhook error HTTP {resp.status_code}: {resp.text[:300]}"
+                print(f"[WEBHOOK WARNING] {err_msg}")
+                record_email_log(recipient, subject, html_content, "FAILED", err_msg)
+                return False, err_msg
         except Exception as e:
-            print(f"[WEBHOOK ERROR] {e}, attempting direct SMTP fallback...")
+            err_msg = f"Webhook Exception: {str(e)}"
+            print(f"[WEBHOOK ERROR] {err_msg}")
+            record_email_log(recipient, subject, html_content, "FAILED", err_msg)
+            return False, err_msg
 
     # 2. Direct SMTP Fallback (for local development or paid tier)
     is_live = False

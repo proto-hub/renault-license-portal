@@ -1241,6 +1241,17 @@ def admin_dashboard():
         status_filter=status_filter
     )
 
+@app.route("/api/debug-email")
+def api_debug_email():
+    webhook_url = os.getenv("GMAIL_WEBHOOK_URL", "").strip().strip('"').strip("'")
+    return jsonify({
+        "webhook_configured": bool(webhook_url),
+        "webhook_preview": (webhook_url[:30] + "...") if webhook_url else "NOT_SET",
+        "email_provider": EMAIL_PROVIDER,
+        "gmail_user": GMAIL_USER,
+        "commit": "52d841d-debug"
+    })
+
 @app.route("/admin/outbox")
 def email_outbox():
     if not session.get("is_admin"):
