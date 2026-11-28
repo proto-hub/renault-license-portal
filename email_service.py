@@ -3,6 +3,7 @@ import uuid
 import datetime
 import os
 import base64
+import threading
 import requests
 from email.mime.multipart import MIMEMultipart
 from email.mime.text import MIMEText
@@ -43,9 +44,9 @@ def record_email_log(recipient: str, subject: str, body_html: str, status: str, 
     conn.commit()
     conn.close()
 
-def send_email(recipient: str, subject: str, html_content: str, attachment_path: str = None):
+def _send_email_worker(recipient: str, subject: str, html_content: str, attachment_path: str = None):
     """
-    Sends email using Google Apps Script Webhook (Port 443 HTTPS), Gmail SMTP, or Outlook SMTP.
+    Internal worker that delivers email via Google Apps Script Webhook (Port 443 HTTPS) or SMTP.
     """
     # 1. First priority: Check if Google Apps Script Webhook is configured (bypasses Render SMTP port block via HTTPS Port 443)
     webhook_url = os.getenv("GMAIL_WEBHOOK_URL", "").strip()
@@ -61,7 +62,7 @@ def send_email(recipient: str, subject: str, html_content: str, attachment_path:
                     payload["attachment_base64"] = base64.b64encode(f.read()).decode("utf-8")
                     payload["attachment_name"] = Path(attachment_path).name
 
-            resp = requests.post(webhook_url, json=payload, timeout=25, allow_redirects=True)
+            resp = requests.post(webhook_url, json=payload, timeout=20, allow_redirects=True)
             if resp.status_code in [200, 201, 302]:
                 print(f"[HTTPS WEBHOOK SENT] to {recipient} via Google Apps Script")
                 record_email_log(recipient, subject, html_content, "SENT")
@@ -117,7 +118,7 @@ def send_email(recipient: str, subject: str, html_content: str, attachment_path:
             part.add_header("Content-Disposition", f"attachment; filename={file_path.name}")
             msg.attach(part)
 
-        with smtplib.SMTP(smtp_server, smtp_port, timeout=15) as server:
+        with smtplib.SMTP(smtp_server, smtp_port, timeout=10) as server:
             server.starttls()
             server.login(smtp_user, smtp_password)
             server.send_message(msg)
@@ -129,6 +130,18 @@ def send_email(recipient: str, subject: str, html_content: str, attachment_path:
         print(f"Error sending email to {recipient}: {error_str}")
         record_email_log(recipient, subject, html_content, "FAILED", error_str)
         return False, error_str
+
+def send_email(recipient: str, subject: str, html_content: str, attachment_path: str = None):
+    """
+    Asynchronous non-blocking email dispatcher. Returns instantly (<0.01s) so the web UI never freezes or times out.
+    """
+    t = threading.Thread(
+        target=_send_email_worker,
+        args=(recipient, subject, html_content, attachment_path),
+        daemon=True
+    )
+    t.start()
+    return True, "Email queued for background dispatch"
 
 # ----------------- EMAIL TEMPLATE GENERATORS -----------------
 
