@@ -109,7 +109,11 @@
                     {% for app in applications %}
                     <tr class="hover:bg-gray-50">
                         <td class="px-4 py-3 flex items-center gap-3">
+                            {% if app.photo_base64 %}
+                            <img src="data:image/jpeg;base64,{{ app.photo_base64 }}" class="w-8 h-10 object-cover rounded border border-gray-300">
+                            {% else %}
                             <img src="{{ url_for('static', filename='uploads/' + app.photo_filename) }}" class="w-8 h-10 object-cover rounded border border-gray-300">
+                            {% endif %}
                             <div>
                                 <span class="font-bold text-gray-900 block">{{ app.full_name }}</span>
                                 <span class="text-gray-400 text-[11px]">{{ app.email }}</span>

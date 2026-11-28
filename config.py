@@ -20,6 +20,7 @@ IMG_DIR.mkdir(parents=True, exist_ok=True)
 SECRET_KEY = os.getenv("SECRET_KEY", "renault-plant-track-license-secret-2026")
 PORT = int(os.getenv("PORT", 5000))
 HOST = os.getenv("HOST", "0.0.0.0")
+DATABASE_URL = os.getenv("DATABASE_URL", "").strip()
 
 # App Base URL for one-click email links
 APP_BASE_URL = os.getenv("APP_BASE_URL", f"http://localhost:{PORT}")

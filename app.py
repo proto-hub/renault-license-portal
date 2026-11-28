@@ -1,6 +1,7 @@
 import os
 import uuid
 import datetime
+import base64
 from pathlib import Path
 from flask import Flask, render_template, request, redirect, url_for, flash, jsonify, send_file, session
 from werkzeug.security import generate_password_hash, check_password_hash
@@ -32,6 +33,18 @@ app.secret_key = SECRET_KEY
 # Ensure tables exist
 init_db()
 
+def ensure_photo_on_disk(app_dict):
+    if not app_dict or not app_dict.get("photo_filename"):
+        return
+    file_path = UPLOAD_DIR / app_dict["photo_filename"]
+    if not file_path.exists() and app_dict.get("photo_base64"):
+        try:
+            raw_bytes = base64.b64decode(app_dict["photo_base64"])
+            with open(file_path, "wb") as f:
+                f.write(raw_bytes)
+        except Exception as e:
+            print("Error restoring photo from DB base64:", e)
+
 # Helper function to get single application dict
 def get_application_by_id(app_id: int):
     conn = get_db()
@@ -39,7 +52,11 @@ def get_application_by_id(app_id: int):
     cursor.execute("SELECT * FROM applications WHERE id = ?", (app_id,))
     row = cursor.fetchone()
     conn.close()
-    return dict(row) if row else None
+    if row:
+        data = dict(row)
+        ensure_photo_on_disk(data)
+        return data
+    return None
 
 def get_application_by_number(app_number: str):
     conn = get_db()
@@ -47,7 +64,11 @@ def get_application_by_number(app_number: str):
     cursor.execute("SELECT * FROM applications WHERE app_number = ?", (app_number,))
     row = cursor.fetchone()
     conn.close()
-    return dict(row) if row else None
+    if row:
+        data = dict(row)
+        ensure_photo_on_disk(data)
+        return data
+    return None
 
 def log_action(application_id: int, stage: str, action: str, actor_email: str = "", remarks: str = ""):
     conn = get_db()
@@ -80,12 +101,15 @@ def apply():
             flash("Please upload a passport-size photograph.", "danger")
             return redirect(url_for("apply"))
 
-        # Save photo
+        # Save photo & encode base64 for lifetime cloud persistence
         photo_ext = Path(photo.filename).suffix.lower()
         if photo_ext not in [".jpg", ".jpeg", ".png"]:
             photo_ext = ".jpg"
+        photo_bytes = photo.read()
+        photo_base64 = base64.b64encode(photo_bytes).decode("utf-8")
         photo_filename = f"photo_{int(datetime.datetime.now().timestamp())}_{uuid.uuid4().hex[:6]}{photo_ext}"
-        photo.save(UPLOAD_DIR / photo_filename)
+        with open(UPLOAD_DIR / photo_filename, "wb") as f:
+            f.write(photo_bytes)
 
         # Lookup GM & VP from Excel Mapping File
         mapped = lookup_mapping(email)
@@ -113,12 +137,12 @@ def apply():
         cursor.execute("""
             INSERT INTO applications (
                 app_number, full_name, email, rn_number, blood_group, contact_number,
-                state_dl_number, photo_filename, gm_email, vp_email, l3_email, l4_email,
+                state_dl_number, photo_filename, photo_base64, gm_email, vp_email, l3_email, l4_email,
                 printing_l1_email, printing_l2_email, status, current_stage
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'PENDING_GM', 'GM')
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'PENDING_GM', 'GM')
         """, (
             app_number, full_name, email, rn_number, blood_group, contact_number,
-            state_dl_number, photo_filename, gm_email, vp_email, l3_email, l4_email,
+            state_dl_number, photo_filename, photo_base64, gm_email, vp_email, l3_email, l4_email,
             printing_l1_email, printing_l2_email
         ))
         app_id = cursor.lastrowid
@@ -1211,6 +1235,8 @@ def admin_dashboard():
     query += " ORDER BY created_at DESC"
     cursor.execute(query, params)
     applications = [dict(row) for row in cursor.fetchall()]
+    for app_item in applications:
+        ensure_photo_on_disk(app_item)
 
     # Stats
     cursor.execute("SELECT COUNT(*) FROM applications")
