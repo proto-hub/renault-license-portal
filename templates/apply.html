@@ -1,0 +1,499 @@
+{% extends "base.html" %}
+
+{% block title %}Applicant Portal - Renault Group Plant Driving License{% endblock %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto space-y-6">
+
+    <!-- Top Tab Navigation for Page 1 -->
+    <div class="bg-white rounded-2xl shadow-sm border border-gray-200 p-2 flex items-center gap-2">
+        <button type="button" id="tabApplyBtn" onclick="switchPageTab('apply')" 
+                class="flex-1 py-3 px-4 rounded-xl text-xs font-black transition flex items-center justify-center gap-2 border 
+                {% if tab == 'apply' %} bg-yellow-400 text-black border-yellow-500 shadow-sm {% else %} bg-white text-gray-600 border-transparent hover:bg-gray-100 {% endif %}">
+            <i class="fa-solid fa-id-card-clip text-base"></i>
+            <span>1. New Driving License Application</span>
+        </button>
+        <button type="button" id="tabTrackBtn" onclick="switchPageTab('track')" 
+                class="flex-1 py-3 px-4 rounded-xl text-xs font-black transition flex items-center justify-center gap-2 border 
+                {% if tab == 'track' %} bg-yellow-400 text-black border-yellow-500 shadow-sm {% else %} bg-white text-gray-600 border-transparent hover:bg-gray-100 {% endif %}">
+            <i class="fa-solid fa-magnifying-glass-location text-base"></i>
+            <span>2. Live Track & My Application History</span>
+        </button>
+    </div>
+
+    <!-- ==================== SECTION A: APPLY FORM ==================== -->
+    <div id="sectionApply" class="{% if tab == 'track' %}hidden{% endif %}">
+        <div class="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden">
+            <div class="p-6 sm:p-8 border-b border-gray-200">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <h1 class="text-2xl font-black text-black flex items-center gap-2">
+                            <i class="fa-solid fa-id-card text-amber-500"></i>
+                            <span>Renault Track Driving License Application</span>
+                        </h1>
+                        <p class="text-xs text-gray-600 mt-1">
+                            Submit your personal details and photo for corporate manager approvals and proving grounds track evaluation.
+                        </p>
+                    </div>
+                    <span class="hidden sm:inline-block bg-yellow-100 text-black text-xs font-black px-3 py-1 rounded-full border border-yellow-400">
+                        Proving Grounds Portal
+                    </span>
+                </div>
+            </div>
+
+            <form action="{{ url_for('apply') }}" method="POST" enctype="multipart/form-data" class="p-6 sm:p-8 space-y-6">
+                <!-- Auto-Mapping Info -->
+                <div class="bg-gray-50 border border-gray-200 p-4 rounded-xl text-xs text-gray-800 flex items-start gap-3">
+                    <i class="fa-solid fa-circle-info text-blue-600 mt-0.5 text-base flex-shrink-0"></i>
+                    <div>
+                        <strong class="font-bold text-black">Automatic Corporate Hierarchy Mapping:</strong>
+                        <p class="text-gray-600 mt-0.5">
+                            When you enter your Renault Email ID, your <strong>General Manager (GM)</strong> and <strong>Vice President (VP)</strong> emails are automatically matched from <code class="bg-white px-1.5 py-0.5 rounded border border-gray-300 font-mono text-black">Mapping File.xlsx</code>.
+                        </p>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-6 text-xs">
+                    <!-- Full Name -->
+                    <div>
+                        <label class="block font-bold text-black uppercase tracking-wider mb-1.5">
+                            Full Name (as in Govt ID) <span class="text-red-500">*</span>
+                        </label>
+                        <div class="relative">
+                            <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-gray-400">
+                                <i class="fa-solid fa-user"></i>
+                            </span>
+                            <input type="text" name="full_name" required placeholder="e.g. Vishwa Murugan"
+                                   class="w-full pl-10 pr-4 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-yellow-400 focus:border-yellow-400 text-sm font-medium bg-white text-black">
+                        </div>
+                    </div>
+
+                    <!-- Email ID -->
+                    <div>
+                        <label class="block font-bold text-black uppercase tracking-wider mb-1.5">
+                            Applicant Email ID <span class="text-red-500">*</span>
+                        </label>
+                        <div class="relative">
+                            <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-gray-400">
+                                <i class="fa-solid fa-envelope"></i>
+                            </span>
+                            <input type="email" id="emailInput" name="email" required placeholder="e.g. vishwa.mv2003@gmail.com"
+                                   list="mappedUsersList"
+                                   class="w-full pl-10 pr-4 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-yellow-400 focus:border-yellow-400 text-sm font-medium bg-white text-black">
+                            <datalist id="mappedUsersList">
+                                {% for u in mapped_users %}
+                                    <option value="{{ u }}">
+                                {% endfor %}
+                            </datalist>
+                        </div>
+                        <div id="mappingStatus" class="mt-2 text-[11px] hidden"></div>
+                    </div>
+
+                    <!-- RN Number -->
+                    <div>
+                        <label class="block font-bold text-black uppercase tracking-wider mb-1.5">
+                            Renault Employee RN Number <span class="text-red-500">*</span>
+                        </label>
+                        <div class="relative">
+                            <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-gray-400">
+                                <i class="fa-solid fa-id-badge"></i>
+                            </span>
+                            <input type="text" name="rn_number" required placeholder="e.g. RN984210"
+                                   class="w-full pl-10 pr-4 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-yellow-400 focus:border-yellow-400 text-sm uppercase font-mono font-bold bg-white text-black">
+                        </div>
+                    </div>
+
+                    <!-- Blood Group -->
+                    <div>
+                        <label class="block font-bold text-black uppercase tracking-wider mb-1.5">
+                            Blood Group <span class="text-red-500">*</span>
+                        </label>
+                        <div class="relative">
+                            <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-gray-400">
+                                <i class="fa-solid fa-droplet text-red-500"></i>
+                            </span>
+                            <select name="blood_group" required
+                                    class="w-full pl-10 pr-4 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-yellow-400 focus:border-yellow-400 text-sm bg-white text-black font-semibold">
+                                <option value="">-- Select Blood Group --</option>
+                                <option value="A+ve">A+ve</option>
+                                <option value="A-ve">A-ve</option>
+                                <option value="B+ve">B+ve</option>
+                                <option value="B-ve">B-ve</option>
+                                <option value="O+ve" selected>O+ve</option>
+                                <option value="O-ve">O-ve</option>
+                                <option value="AB+ve">AB+ve</option>
+                                <option value="AB-ve">AB-ve</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Contact Number -->
+                    <div>
+                        <label class="block font-bold text-black uppercase tracking-wider mb-1.5">
+                            Contact Mobile Number <span class="text-red-500">*</span>
+                        </label>
+                        <div class="relative">
+                            <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-gray-400">
+                                <i class="fa-solid fa-phone"></i>
+                            </span>
+                            <input type="tel" name="contact_number" required placeholder="e.g. +91 9876543210"
+                                   class="w-full pl-10 pr-4 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-yellow-400 focus:border-yellow-400 text-sm font-medium bg-white text-black">
+                        </div>
+                    </div>
+
+                    <!-- State Driving License Number -->
+                    <div>
+                        <label class="block font-bold text-black uppercase tracking-wider mb-1.5">
+                            Existing State Driving License No. <span class="text-red-500">*</span>
+                        </label>
+                        <div class="relative">
+                            <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-gray-400">
+                                <i class="fa-solid fa-car"></i>
+                            </span>
+                            <input type="text" name="state_dl_number" required placeholder="e.g. TN-07-20210089201"
+                                   class="w-full pl-10 pr-4 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-yellow-400 focus:border-yellow-400 text-sm uppercase font-mono font-bold bg-white text-black">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Photo Upload with Preview -->
+                <div>
+                    <label class="block font-bold text-black uppercase tracking-wider mb-1 text-xs">
+                        Upload Passport-Size Photo <span class="text-red-500">*</span>
+                    </label>
+                    <p class="text-[11px] text-gray-500 mb-2">This photo will be embedded into your official Renault Plant Driving License badge and certificate.</p>
+                    
+                    <div class="flex flex-col sm:flex-row items-center gap-6 p-4 border-2 border-dashed border-gray-300 rounded-2xl hover:border-yellow-400 transition bg-gray-50">
+                        <div class="w-24 h-28 bg-white border border-gray-300 rounded-xl flex items-center justify-center overflow-hidden flex-shrink-0 shadow-sm">
+                            <img id="photoPreview" src="https://via.placeholder.com/150x180?text=Photo" alt="Preview" class="w-full h-full object-cover">
+                        </div>
+                        <div class="flex-grow space-y-2">
+                            <input type="file" id="photoInput" name="photo" accept="image/jpeg,image/png,image/jpg" required
+                                   class="block w-full text-xs text-gray-700 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border file:border-gray-300 file:text-xs file:font-bold file:bg-white file:text-black hover:file:bg-yellow-400 cursor-pointer">
+                            <span class="text-[11px] text-gray-500">Accepted formats: JPG, JPEG, PNG (Max 5MB). Pure white/neutral background recommended.</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Hierarchy Fallback Box -->
+                <div class="p-4 bg-gray-50 border border-gray-200 rounded-xl space-y-3 text-xs">
+                    <div class="flex items-center justify-between">
+                        <span class="font-bold text-black flex items-center gap-1.5">
+                            <i class="fa-solid fa-sitemap text-gray-500"></i> Corporate Approver Routing:
+                        </span>
+                        <span id="routeBadge" class="text-green-800 bg-green-100 px-2 py-0.5 rounded font-mono font-bold text-[11px]">Auto-Mapping Active</span>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+                        <div>
+                            <label class="block font-bold text-gray-700 mb-1">General Manager (GM) Email:</label>
+                            <input type="email" id="gmEmailField" name="manual_gm_email" value="vishwamurugan24@gmail.com"
+                                   class="w-full px-3 py-2 border border-gray-300 rounded-lg bg-white text-black font-medium">
+                        </div>
+                        <div>
+                            <label class="block font-bold text-gray-700 mb-1">Vice President (VP) Email:</label>
+                            <input type="email" id="vpEmailField" name="manual_vp_email" value="vijaykrish0071@gmail.com"
+                                   class="w-full px-3 py-2 border border-gray-300 rounded-lg bg-white text-black font-medium">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Submit Button -->
+                <div class="pt-4 border-t border-gray-200 flex items-center justify-between">
+                    <button type="button" onclick="switchPageTab('track')" class="text-xs text-gray-600 hover:text-black font-bold">
+                        <i class="fa-solid fa-magnifying-glass mr-1"></i> Track Existing Application
+                    </button>
+                    <button type="submit"
+                            class="px-8 py-3 bg-yellow-400 hover:bg-yellow-500 text-black font-black rounded-xl shadow-sm transition flex items-center gap-2 border border-yellow-500 text-sm">
+                        <i class="fa-solid fa-paper-plane"></i>
+                        <span>Submit Driving License Application</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ==================== SECTION B: LIVE TRACK & HISTORY ==================== -->
+    <div id="sectionTrack" class="{% if tab != 'track' %}hidden{% endif %} space-y-6">
+        <!-- Tracker Search Box -->
+        <div class="bg-white rounded-2xl shadow-sm border border-gray-200 p-6 space-y-3">
+            <h2 class="text-lg font-black text-black flex items-center gap-2">
+                <i class="fa-solid fa-magnifying-glass text-amber-500"></i>
+                <span>Live Track Driving License Status</span>
+            </h2>
+            <p class="text-xs text-gray-600">
+                Enter your <strong>Application Number</strong> (e.g. <code class="font-mono bg-gray-100 px-1 py-0.5 rounded font-bold text-black">RN-DL-2611-032C</code>), <strong>Email ID</strong>, or <strong>RN Number</strong> to view progression and your submission history.
+            </p>
+
+            <form action="{{ url_for('apply') }}" method="GET" class="flex gap-2">
+                <input type="hidden" name="tab" value="track">
+                <input type="text" name="app_number" value="{{ app_number or '' }}" required placeholder="Enter Application No, Email ID, or RN Number..."
+                       class="flex-grow px-4 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-yellow-400 focus:border-yellow-400 text-sm font-medium bg-white text-black">
+                <button type="submit" class="px-6 py-2.5 bg-yellow-400 hover:bg-yellow-500 text-black font-black rounded-xl transition border border-yellow-500 flex items-center gap-2 shadow-sm text-xs">
+                    <i class="fa-solid fa-magnifying-glass"></i>
+                    <span>Track</span>
+                </button>
+            </form>
+        </div>
+
+        <!-- User History Table (if user has submissions) -->
+        {% if user_history and user_history|length > 1 %}
+        <div class="bg-white rounded-2xl shadow-sm border border-gray-200 p-6 space-y-3">
+            <h3 class="text-sm font-black text-black flex items-center gap-2">
+                <i class="fa-solid fa-clock-rotate-left text-blue-600"></i>
+                <span>Your Application History ({{ user_history|length }} Records Found)</span>
+            </h3>
+            <div class="overflow-x-auto">
+                <table class="min-w-full divide-y divide-gray-200 text-xs">
+                    <thead class="bg-gray-50">
+                        <tr>
+                            <th class="px-4 py-2 text-left font-bold text-gray-700">App No.</th>
+                            <th class="px-4 py-2 text-left font-bold text-gray-700">Date</th>
+                            <th class="px-4 py-2 text-left font-bold text-gray-700">Status</th>
+                            <th class="px-4 py-2 text-left font-bold text-gray-700">License ID</th>
+                            <th class="px-4 py-2 text-right font-bold text-gray-700">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-gray-200">
+                        {% for h in user_history %}
+                        <tr class="hover:bg-yellow-50 {% if app_data and h.app_number == app_data.app_number %}bg-yellow-50 font-bold{% endif %}">
+                            <td class="px-4 py-2 font-mono text-black font-bold">{{ h.app_number }}</td>
+                            <td class="px-4 py-2 text-gray-600">{{ h.created_at }}</td>
+                            <td class="px-4 py-2">
+                                <span class="px-2 py-0.5 rounded text-[11px] font-bold
+                                    {% if 'REJECTED' in h.status or 'FAILED' in h.status %} bg-red-100 text-red-800
+                                    {% elif h.status == 'LICENSE_GENERATED' %} bg-green-100 text-green-800
+                                    {% else %} bg-yellow-100 text-black {% endif %}">
+                                    {{ h.status.replace('_', ' ') }}
+                                </span>
+                            </td>
+                            <td class="px-4 py-2 font-mono text-black font-bold">{{ h.license_number or '-' }}</td>
+                            <td class="px-4 py-2 text-right">
+                                <a href="{{ url_for('apply', tab='track', app_number=h.app_number) }}" class="text-blue-600 hover:underline font-bold">
+                                    View &rarr;
+                                </a>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- Loaded Application Details Card -->
+        {% if app_data %}
+        <div class="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden space-y-6">
+            <!-- Header Banner -->
+            <div class="bg-gray-50 px-6 py-5 border-b border-gray-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                <div>
+                    <span class="text-[11px] text-gray-500 font-mono uppercase tracking-wider font-bold">Application Reference</span>
+                    <h3 class="text-2xl font-black text-black">{{ app_data.app_number }}</h3>
+                </div>
+                <div>
+                    {% set st = app_data.status %}
+                    <span class="inline-flex items-center px-3.5 py-1.5 rounded-full text-xs font-black uppercase tracking-wider border
+                        {% if 'REJECTED' in st or 'FAILED' in st %} bg-red-50 text-red-800 border-red-300
+                        {% elif st == 'LICENSE_GENERATED' %} bg-green-50 text-green-800 border-green-300
+                        {% elif st == 'TEST_ABSENT' %} bg-orange-50 text-orange-800 border-orange-300
+                        {% else %} bg-yellow-100 text-black border-yellow-400 {% endif %}">
+                        <i class="fa-solid 
+                            {% if 'REJECTED' in st or 'FAILED' in st %} fa-circle-xmark
+                            {% elif st == 'LICENSE_GENERATED' %} fa-circle-check
+                            {% elif st == 'TEST_ABSENT' %} fa-user-clock
+                            {% else %} fa-clock {% endif %} mr-1.5"></i>
+                        {{ st.replace('_', ' ') }}
+                    </span>
+                </div>
+            </div>
+
+            <!-- Candidate Details & Photo -->
+            <div class="px-6 grid grid-cols-1 md:grid-cols-4 gap-6 items-center">
+                <div class="flex flex-col items-center justify-center p-3 bg-gray-50 rounded-xl border border-gray-200">
+                    <img src="{{ url_for('static', filename='uploads/' + app_data.photo_filename) }}" 
+                         alt="Candidate Photo" 
+                         class="w-24 h-30 object-cover rounded-lg border border-gray-300 shadow-sm">
+                    <span class="text-xs font-mono font-bold text-black mt-2">{{ app_data.rn_number }}</span>
+                </div>
+
+                <div class="md:col-span-3 space-y-3 text-xs">
+                    <div>
+                        <h4 class="text-xl font-black text-black">{{ app_data.full_name }}</h4>
+                        <p class="text-gray-600 font-medium">{{ app_data.email }} &bull; {{ app_data.contact_number }}</p>
+                    </div>
+
+                    <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 bg-gray-50 p-4 rounded-xl border border-gray-100">
+                        <div>
+                            <span class="text-gray-500 block text-[11px]">Blood Group:</span>
+                            <strong class="text-red-600 font-bold text-sm">{{ app_data.blood_group }}</strong>
+                        </div>
+                        <div>
+                            <span class="text-gray-500 block text-[11px]">State Driving License:</span>
+                            <strong class="font-mono text-black text-xs">{{ app_data.state_dl_number }}</strong>
+                        </div>
+                        <div>
+                            <span class="text-gray-500 block text-[11px]">Track Evaluation:</span>
+                            <strong class="font-bold {% if app_data.test_result == 'PASS' %}text-green-600{% elif app_data.test_result == 'FAIL' %}text-red-600{% else %}text-gray-700{% endif %}">
+                                {{ app_data.test_result or 'Pending Track Test' }}
+                            </strong>
+                        </div>
+                        <div>
+                            <span class="text-gray-500 block text-[11px]">Assigned GM:</span>
+                            <span class="font-mono text-gray-800">{{ app_data.gm_email }}</span>
+                        </div>
+                        <div>
+                            <span class="text-gray-500 block text-[11px]">Assigned VP:</span>
+                            <span class="font-mono text-gray-800">{{ app_data.vp_email }}</span>
+                        </div>
+                        <div>
+                            <span class="text-gray-500 block text-[11px]">L3 Safety Authority:</span>
+                            <span class="font-mono text-gray-800">{{ app_data.l3_email }}</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Digital License Card Preview (if Generated) -->
+            {% if app_data.status == 'LICENSE_GENERATED' and app_data.license_number %}
+            <div class="mx-6 p-6 bg-green-50 border border-green-200 rounded-2xl flex flex-col sm:flex-row items-center justify-between gap-4">
+                <div class="flex items-center gap-4">
+                    <div class="w-12 h-12 rounded-xl bg-green-600 text-white flex items-center justify-center text-2xl shadow-sm">
+                        <i class="fa-solid fa-id-card"></i>
+                    </div>
+                    <div>
+                        <span class="text-[11px] font-bold text-green-800 uppercase tracking-wider">Driving License Issued</span>
+                        <h4 class="text-lg font-black font-mono text-black">{{ app_data.license_number }}</h4>
+                        <p class="text-xs text-green-700">Your official Renault testing track driving license is ready to download.</p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2">
+                    <a href="{{ url_for('view_license', app_number=app_data.app_number) }}" target="_blank"
+                       class="px-4 py-2.5 bg-white hover:bg-gray-100 text-black font-bold border border-gray-300 rounded-xl text-xs transition flex items-center gap-1.5 shadow-sm">
+                        <i class="fa-solid fa-eye"></i> View Badge Card
+                    </a>
+                    <a href="{{ url_for('download_pdf', app_number=app_data.app_number) }}"
+                       class="px-4 py-2.5 bg-yellow-400 hover:bg-yellow-500 text-black font-black border border-yellow-500 rounded-xl text-xs transition flex items-center gap-1.5 shadow-sm">
+                        <i class="fa-solid fa-file-pdf"></i> Download PDF Certificate
+                    </a>
+                </div>
+            </div>
+            {% endif %}
+
+            <!-- Progression Lifecycle Stepper -->
+            <div class="px-6 pb-6 space-y-3">
+                <h4 class="text-xs font-bold text-gray-800 uppercase tracking-wider">Approval & Test Track Progression:</h4>
+                <div class="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-8 gap-2 text-center text-xs">
+                    {% set steps = [
+                        ('Submission', 'SUBMISSION', app_data.status != 'APPLIED'),
+                        ('1. GM Review', 'GM', app_data.status not in ['PENDING_GM', 'GM_REJECTED']),
+                        ('2. VP Review', 'VP', app_data.status not in ['PENDING_GM', 'PENDING_VP', 'VP_REJECTED']),
+                        ('3. L3 Safety', 'L3', app_data.status not in ['PENDING_GM', 'PENDING_VP', 'PENDING_L3', 'L3_REJECTED']),
+                        ('4. L4 Ops', 'L4', app_data.status not in ['PENDING_GM', 'PENDING_VP', 'PENDING_L3', 'PENDING_L4', 'L4_REJECTED']),
+                        ('5. Track Test', 'TEST', app_data.test_result is not none and app_data.test_result != 'ABSENT'),
+                        ('6. Print L1', 'L1', app_data.status in ['PENDING_PRINTING_L2', 'LICENSE_GENERATED']),
+                        ('7. Print L2', 'L2', app_data.status == 'LICENSE_GENERATED')
+                    ] %}
+                    {% for name, code, is_done in steps %}
+                    <div class="p-2.5 rounded-xl border text-[11px] font-bold 
+                        {% if is_done %} bg-green-50 border-green-300 text-green-900 
+                        {% elif app_data.current_stage == code or (code == 'TEST' and app_data.current_stage == 'TEST_TRACK') %} bg-yellow-100 border-yellow-400 text-black font-black 
+                        {% else %} bg-gray-50 border-gray-200 text-gray-400 {% endif %}">
+                        <i class="fa-solid {% if is_done %}fa-check-circle text-green-600{% else %}fa-circle-dot{% endif %} block mb-1"></i>
+                        <span>{{ name }}</span>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // Tab Switcher between Apply and Track
+    function switchPageTab(tabName) {
+        const secApply = document.getElementById('sectionApply');
+        const secTrack = document.getElementById('sectionTrack');
+        const btnApply = document.getElementById('tabApplyBtn');
+        const btnTrack = document.getElementById('tabTrackBtn');
+
+        if (tabName === 'apply') {
+            secApply.classList.remove('hidden');
+            secTrack.classList.add('hidden');
+            btnApply.className = "flex-1 py-3 px-4 rounded-xl text-xs font-black transition flex items-center justify-center gap-2 border bg-yellow-400 text-black border-yellow-500 shadow-sm";
+            btnTrack.className = "flex-1 py-3 px-4 rounded-xl text-xs font-black transition flex items-center justify-center gap-2 border bg-white text-gray-600 border-transparent hover:bg-gray-100";
+        } else {
+            secApply.classList.add('hidden');
+            secTrack.classList.remove('hidden');
+            btnTrack.className = "flex-1 py-3 px-4 rounded-xl text-xs font-black transition flex items-center justify-center gap-2 border bg-yellow-400 text-black border-yellow-500 shadow-sm";
+            btnApply.className = "flex-1 py-3 px-4 rounded-xl text-xs font-black transition flex items-center justify-center gap-2 border bg-white text-gray-600 border-transparent hover:bg-gray-100";
+        }
+    }
+
+    // Photo Preview
+    const photoInput = document.getElementById('photoInput');
+    const photoPreview = document.getElementById('photoPreview');
+    if (photoInput) {
+        photoInput.addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(event) {
+                    photoPreview.src = event.target.result;
+                }
+                reader.readAsDataURL(file);
+            }
+        });
+    }
+
+    // Mapping lookup
+    const emailInput = document.getElementById('emailInput');
+    const mappingStatus = document.getElementById('mappingStatus');
+    const gmEmailField = document.getElementById('gmEmailField');
+    const vpEmailField = document.getElementById('vpEmailField');
+    const routeBadge = document.getElementById('routeBadge');
+
+    if (emailInput) {
+        emailInput.addEventListener('blur', checkMapping);
+        emailInput.addEventListener('change', checkMapping);
+    }
+
+    function checkMapping() {
+        if (!emailInput) return;
+        const email = emailInput.value.trim();
+        if (!email) return;
+
+        fetch(`/api/lookup-user?email=${encodeURIComponent(email)}`)
+            .then(res => res.json())
+            .then(data => {
+                mappingStatus.classList.remove('hidden');
+                if (data.gm_email && data.vp_email) {
+                    gmEmailField.value = data.gm_email;
+                    vpEmailField.value = data.vp_email;
+                    mappingStatus.innerHTML = `
+                        <div class="p-2 bg-green-50 border border-green-200 text-green-800 rounded-lg">
+                            <i class="fa-solid fa-check-circle text-green-600 mr-1"></i>
+                            <strong>Verified from Excel Mapping:</strong> GM: <code>${data.gm_email}</code> | VP: <code>${data.vp_email}</code>
+                        </div>
+                    `;
+                    routeBadge.textContent = "Matched in Mapping File.xlsx";
+                    routeBadge.className = "text-green-700 bg-green-100 px-2 py-0.5 rounded font-mono text-[11px]";
+                } else {
+                    mappingStatus.innerHTML = `
+                        <div class="p-2 bg-yellow-50 border border-yellow-200 text-yellow-800 rounded-lg">
+                            <i class="fa-solid fa-exclamation-triangle text-yellow-600 mr-1"></i>
+                            Email not present in <code>Mapping File.xlsx</code>. Defaulting to standard approver hierarchy.
+                        </div>
+                    `;
+                    routeBadge.textContent = "Default Hierarchy Route";
+                    routeBadge.className = "text-yellow-700 bg-yellow-100 px-2 py-0.5 rounded font-mono text-[11px]";
+                }
+            })
+            .catch(err => console.error(err));
+    }
+
+    if (emailInput && emailInput.value) checkMapping();
+</script>
+{% endblock %}

@@ -1,0 +1,563 @@
+{% extends "base.html" %}
+
+{% block title %}Track Invigilator Portal - Renault Group{% endblock %}
+
+{% block content %}
+<div class="space-y-8">
+
+    <!-- Header & Invigilator Status Bar -->
+    <div class="bg-white rounded-2xl shadow-sm border border-gray-200 p-6 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+        <div class="flex items-center gap-4">
+            <div class="w-14 h-14 rounded-2xl bg-yellow-50 border border-yellow-200 flex items-center justify-center flex-shrink-0">
+                <i class="fa-solid fa-flag-checkered text-2xl text-amber-500"></i>
+            </div>
+            <div>
+                <div class="flex items-center gap-2">
+                    <span class="text-xs uppercase font-bold text-gray-500 tracking-wider">Test Track Invigilator</span>
+                    <span class="px-2 py-0.5 rounded-full bg-green-100 text-green-800 text-[11px] font-bold">Authorized Examiner</span>
+                </div>
+                <h1 class="text-2xl font-black text-black">
+                    {{ session.get('user_email', 'Track Invigilator') }}
+                </h1>
+                <p class="text-xs text-gray-600 mt-0.5">
+                    Proving Grounds Batch Management &bull; Track Performance Evaluation &bull; Result Editing
+                </p>
+            </div>
+        </div>
+
+        <div class="flex items-center gap-3">
+            <button onclick="document.getElementById('createLotModal').classList.remove('hidden')" 
+                    class="px-5 py-2.5 bg-yellow-400 hover:bg-yellow-500 text-black font-black rounded-xl shadow-sm transition flex items-center gap-2 border border-yellow-500 text-xs">
+                <i class="fa-solid fa-plus-circle"></i> Create New Test LOT
+            </button>
+        </div>
+    </div>
+
+    <!-- SECTION 1: CANDIDATES AWAITING LOT ASSIGNMENT -->
+    <div class="bg-white rounded-2xl shadow-sm border border-gray-200 p-6 space-y-4">
+        <div class="flex items-center justify-between">
+            <h2 class="text-base font-black text-black flex items-center gap-2">
+                <span class="w-3 h-3 rounded-full bg-blue-500"></span>
+                <span>Candidates Awaiting LOT Schedule</span>
+                <span class="px-2.5 py-0.5 rounded-full bg-blue-100 text-blue-900 text-xs font-black">{{ unassigned|length }}</span>
+            </h2>
+            <span class="text-xs text-gray-500">All 4 pre-test approvals cleared or re-queued after absence</span>
+        </div>
+
+        {% if unassigned %}
+            <div class="overflow-x-auto">
+                <table class="min-w-full divide-y divide-gray-200 text-xs">
+                    <thead class="bg-gray-50">
+                        <tr>
+                            <th class="px-4 py-3 text-left font-bold text-gray-700">Candidate</th>
+                            <th class="px-4 py-3 text-left font-bold text-gray-700">RN Number</th>
+                            <th class="px-4 py-3 text-left font-bold text-gray-700">Blood Group</th>
+                            <th class="px-4 py-3 text-left font-bold text-gray-700">Queue Reason</th>
+                            <th class="px-4 py-3 text-left font-bold text-gray-700">Attempt</th>
+                            <th class="px-4 py-3 text-right font-bold text-gray-700">Assign to LOT</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-gray-200">
+                        {% for cand in unassigned %}
+                        <tr class="hover:bg-gray-50">
+                            <td class="px-4 py-3 flex items-center gap-3">
+                                <img src="{{ url_for('static', filename='uploads/' + cand.photo_filename) }}" class="w-9 h-11 object-cover rounded-lg border border-gray-300 shadow-sm">
+                                <div>
+                                    <span class="font-bold text-black block">{{ cand.full_name }}</span>
+                                    <span class="text-gray-500 text-[11px]">{{ cand.email }}</span>
+                                </div>
+                            </td>
+                            <td class="px-4 py-3 font-mono font-bold text-black">{{ cand.rn_number }}</td>
+                            <td class="px-4 py-3"><span class="px-2 py-0.5 bg-red-100 text-red-700 font-bold rounded">{{ cand.blood_group }}</span></td>
+                            <td class="px-4 py-3">
+                                {% if cand.status == 'TEST_ABSENT' %}
+                                    <span class="px-2.5 py-1 bg-orange-100 text-orange-900 rounded-full font-bold">Rescheduled (Absent previously)</span>
+                                {% else %}
+                                    <span class="px-2.5 py-1 bg-green-100 text-green-900 rounded-full font-bold">L1-L4 Approvals Cleared</span>
+                                {% endif %}
+                            </td>
+                            <td class="px-4 py-3 font-bold text-gray-700">Attempt #{{ cand.attempt_number or 1 }}</td>
+                            <td class="px-4 py-3 text-right">
+                                {% if lots %}
+                                <form action="{{ url_for('assign_candidate_lot') }}" method="POST" class="inline-flex items-center gap-2">
+                                    <input type="hidden" name="application_id" value="{{ cand.id }}">
+                                    <select name="lot_id" required class="px-2.5 py-1.5 border border-gray-300 rounded-lg text-xs bg-white text-black font-semibold">
+                                        {% for lot in lots %}
+                                            <option value="{{ lot.id }}">{{ lot.lot_code }} ({{ lot.test_date }})</option>
+                                        {% endfor %}
+                                    </select>
+                                    <button type="submit" class="px-3.5 py-1.5 bg-yellow-400 hover:bg-yellow-500 text-black rounded-lg font-black border border-yellow-500 transition shadow-sm">
+                                        Assign Slot
+                                    </button>
+                                </form>
+                                {% else %}
+                                <span class="text-red-500 italic font-semibold">Create a LOT first</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <p class="text-xs text-gray-400 py-4 text-center">No candidates currently awaiting LOT scheduling.</p>
+        {% endif %}
+    </div>
+
+    <!-- SECTION 2: SCHEDULED TRACK SESSIONS & EVALUATION SHEET -->
+    <div class="bg-white rounded-2xl shadow-sm border border-gray-200 p-6 space-y-4">
+        <div class="flex items-center justify-between">
+            <h2 class="text-base font-black text-black flex items-center gap-2">
+                <span class="w-3 h-3 rounded-full bg-yellow-400 animate-pulse"></span>
+                <span>Active Track Evaluation Sessions (Mark Results)</span>
+                <span class="px-2.5 py-0.5 rounded-full bg-yellow-100 text-black text-xs font-black">{{ scheduled|length }}</span>
+            </h2>
+            <span class="text-xs text-gray-500">Record Pass, Fail, or Absent on test day</span>
+        </div>
+
+        {% if scheduled %}
+            <div class="overflow-x-auto">
+                <table class="min-w-full divide-y divide-gray-200 text-xs">
+                    <thead class="bg-gray-50">
+                        <tr>
+                            <th class="px-4 py-3 text-left font-bold text-gray-700">Candidate</th>
+                            <th class="px-4 py-3 text-left font-bold text-gray-700">LOT Code</th>
+                            <th class="px-4 py-3 text-left font-bold text-gray-700">Schedule Time & Venue</th>
+                            <th class="px-4 py-3 text-center font-bold text-gray-700">Examiner Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-gray-200">
+                        {% for cand in scheduled %}
+                        <tr class="hover:bg-gray-50">
+                            <td class="px-4 py-3 flex items-center gap-3">
+                                <img src="{{ url_for('static', filename='uploads/' + cand.photo_filename) }}" class="w-9 h-11 object-cover rounded-lg border border-gray-300 shadow-sm">
+                                <div>
+                                    <span class="font-bold text-black block">{{ cand.full_name }}</span>
+                                    <span class="text-gray-500 text-[11px]">RN: {{ cand.rn_number }} &bull; {{ cand.contact_number }}</span>
+                                </div>
+                            </td>
+                            <td class="px-4 py-3">
+                                <span class="px-2.5 py-1 bg-yellow-100 text-black font-black rounded-lg font-mono border border-yellow-300">{{ cand.lot_code }}</span>
+                            </td>
+                            <td class="px-4 py-3">
+                                <div class="font-bold text-black">{{ cand.test_date }} at {{ cand.test_time }}</div>
+                                <div class="text-gray-500 text-[11px]">{{ cand.venue }}</div>
+                            </td>
+                            <td class="px-4 py-3 text-center">
+                                <div class="inline-flex items-center gap-1.5">
+                                    <!-- PASS BUTTON -->
+                                    <form action="{{ url_for('evaluate_test') }}" method="POST" onsubmit="return confirm('Confirm PASS for {{ cand.full_name }}? Routes to Printing L1 Approver.');">
+                                        <input type="hidden" name="application_id" value="{{ cand.id }}">
+                                        <input type="hidden" name="result" value="PASS">
+                                        <button type="submit" class="px-3 py-1.5 bg-green-600 hover:bg-green-700 text-white font-bold rounded-lg text-xs transition flex items-center gap-1 shadow-sm">
+                                            <i class="fa-solid fa-check"></i> PASS
+                                        </button>
+                                    </form>
+
+                                    <!-- FAIL BUTTON -->
+                                    <form action="{{ url_for('evaluate_test') }}" method="POST" onsubmit="return confirm('Confirm FAIL for {{ cand.full_name }}?');">
+                                        <input type="hidden" name="application_id" value="{{ cand.id }}">
+                                        <input type="hidden" name="result" value="FAIL">
+                                        <button type="submit" class="px-3 py-1.5 bg-red-600 hover:bg-red-700 text-white font-bold rounded-lg text-xs transition flex items-center gap-1 shadow-sm">
+                                            <i class="fa-solid fa-xmark"></i> FAIL
+                                        </button>
+                                    </form>
+
+                                    <!-- ABSENT BUTTON -->
+                                    <form action="{{ url_for('evaluate_test') }}" method="POST" onsubmit="return confirm('Mark ABSENT for {{ cand.full_name }}? Automatically re-queues candidate for next LOT.');">
+                                        <input type="hidden" name="application_id" value="{{ cand.id }}">
+                                        <input type="hidden" name="result" value="ABSENT">
+                                        <button type="submit" class="px-3 py-1.5 bg-orange-500 hover:bg-orange-600 text-white font-bold rounded-lg text-xs transition flex items-center gap-1 shadow-sm" title="Auto reassign to Next LOT">
+                                            <i class="fa-solid fa-user-xmark"></i> ABSENT
+                                        </button>
+                                    </form>
+
+                                    <!-- RESCHEDULE / CHANGE LOT BUTTON -->
+                                    <button type="button" onclick="openReassignModal({{ cand.id }}, '{{ cand.full_name }}', '{{ cand.lot_code }}')" 
+                                            class="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-lg text-xs transition flex items-center gap-1 shadow-sm" title="Change of plan / reassign LOT">
+                                        <i class="fa-solid fa-arrows-rotate"></i> Change LOT
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <p class="text-xs text-gray-400 py-4 text-center">No candidates currently scheduled in active LOT sessions.</p>
+        {% endif %}
+    </div>
+
+    <!-- SECTION 3: CREATED LOTS MANAGEMENT, EDIT & DELETE -->
+    <div class="bg-white rounded-2xl shadow-sm border border-gray-200 p-6 space-y-4">
+        <div class="flex items-center justify-between">
+            <h2 class="text-base font-black text-black flex items-center gap-2">
+                <i class="fa-solid fa-layer-group text-amber-500"></i>
+                <span>Test Track Batches (LOTs)</span>
+            </h2>
+            <span class="text-xs text-gray-500">Modify schedules, delete batches, or trigger announcements</span>
+        </div>
+
+        {% if lots %}
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                {% for lot in lots %}
+                <div class="p-4 rounded-xl border border-gray-200 bg-gray-50 flex flex-col justify-between space-y-3">
+                    <div>
+                        <div class="flex items-center justify-between">
+                            <span class="text-sm font-black font-mono text-black">{{ lot.lot_code }}</span>
+                            <div class="flex items-center gap-1.5">
+                                {% if lot.is_announced %}
+                                    <span class="px-2 py-0.5 bg-green-100 text-green-800 text-[10px] font-bold rounded-full">Announced</span>
+                                {% else %}
+                                    <span class="px-2 py-0.5 bg-yellow-100 text-yellow-800 text-[10px] font-bold rounded-full">Draft</span>
+                                {% endif %}
+
+                                <!-- EDIT LOT BUTTON -->
+                                <button type="button" onclick="openEditLotModal({{ lot.id }}, '{{ lot.lot_code }}', '{{ lot.title }}', '{{ lot.test_date }}', '{{ lot.test_time }}', '{{ lot.venue }}', '{{ lot.notes or '' }}')" 
+                                        class="p-1.5 text-gray-600 hover:text-blue-600 transition" title="Modify LOT">
+                                    <i class="fa-solid fa-pen-to-square text-xs"></i>
+                                </button>
+
+                                <!-- DELETE LOT BUTTON -->
+                                <form action="{{ url_for('delete_lot') }}" method="POST" onsubmit="return confirm('Are you sure you want to delete {{ lot.lot_code }}? Any assigned candidates will be re-queued and notified.');" class="inline">
+                                    <input type="hidden" name="lot_id" value="{{ lot.id }}">
+                                    <button type="submit" class="p-1.5 text-gray-400 hover:text-red-600 transition" title="Delete LOT">
+                                        <i class="fa-solid fa-trash-can text-xs"></i>
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+                        <h4 class="font-bold text-black text-xs mt-1">{{ lot.title }}</h4>
+                        <div class="text-xs text-gray-600 mt-2 space-y-1">
+                            <div><i class="fa-regular fa-calendar mr-1 text-gray-400"></i> {{ lot.test_date }}</div>
+                            <div><i class="fa-regular fa-clock mr-1 text-gray-400"></i> {{ lot.test_time }}</div>
+                            <div><i class="fa-solid fa-location-dot mr-1 text-red-500"></i> {{ lot.venue }}</div>
+                            {% if lot.notes %}
+                            <div class="text-[11px] text-gray-500 italic mt-1">{{ lot.notes }}</div>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <div class="pt-2 border-t border-gray-200">
+                        <form action="{{ url_for('announce_lot') }}" method="POST">
+                            <input type="hidden" name="lot_id" value="{{ lot.id }}">
+                            <button type="submit" class="w-full py-2 bg-yellow-400 hover:bg-yellow-500 text-black font-black border border-yellow-500 rounded-lg text-xs transition flex items-center justify-center gap-1.5 shadow-sm">
+                                <i class="fa-solid fa-bullhorn"></i>
+                                <span>{% if lot.is_announced %}Re-Announce to Participants{% else %}Announce LOT to Candidates{% endif %}</span>
+                            </button>
+                        </form>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <p class="text-xs text-gray-400 py-3 text-center">No LOT batches created yet. Click "Create New Test LOT" above.</p>
+        {% endif %}
+    </div>
+
+    <!-- SECTION 4: COMPLETED EVALUATIONS & RESULT EDITING -->
+    <div class="bg-white rounded-2xl shadow-sm border border-gray-200 p-6 space-y-4">
+        <div class="flex items-center justify-between">
+            <h2 class="text-base font-black text-black flex items-center gap-2">
+                <i class="fa-solid fa-clipboard-check text-green-600"></i>
+                <span>Completed Track Evaluations & Test Results</span>
+                <span class="px-2.5 py-0.5 rounded-full bg-gray-100 text-black text-xs font-black">{{ evaluated|length }}</span>
+            </h2>
+            <span class="text-xs text-gray-500">Edit existing marks or trigger updated candidate notifications</span>
+        </div>
+
+        {% if evaluated %}
+            <div class="overflow-x-auto">
+                <table class="min-w-full divide-y divide-gray-200 text-xs">
+                    <thead class="bg-gray-50">
+                        <tr>
+                            <th class="px-4 py-3 text-left font-bold text-gray-700">Candidate</th>
+                            <th class="px-4 py-3 text-left font-bold text-gray-700">RN Number</th>
+                            <th class="px-4 py-3 text-left font-bold text-gray-700">LOT Code</th>
+                            <th class="px-4 py-3 text-left font-bold text-gray-700">Result</th>
+                            <th class="px-4 py-3 text-left font-bold text-gray-700">Current Workflow Stage</th>
+                            <th class="px-4 py-3 text-right font-bold text-gray-700">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-gray-200">
+                        {% for cand in evaluated %}
+                        <tr class="hover:bg-gray-50">
+                            <td class="px-4 py-3 flex items-center gap-3">
+                                <img src="{{ url_for('static', filename='uploads/' + cand.photo_filename) }}" class="w-8 h-10 object-cover rounded-lg border border-gray-300">
+                                <div>
+                                    <span class="font-bold text-black block">{{ cand.full_name }}</span>
+                                    <span class="text-gray-500 text-[11px]">{{ cand.email }}</span>
+                                </div>
+                            </td>
+                            <td class="px-4 py-3 font-mono font-bold text-black">{{ cand.rn_number }}</td>
+                            <td class="px-4 py-3 font-mono font-bold text-gray-800">{{ cand.lot_code or 'N/A' }}</td>
+                            <td class="px-4 py-3">
+                                <span class="px-2.5 py-1 rounded-full text-[11px] font-black border
+                                    {% if cand.test_result == 'PASS' %} bg-green-50 text-green-700 border-green-200
+                                    {% elif cand.test_result == 'FAIL' %} bg-red-50 text-red-700 border-red-200
+                                    {% else %} bg-orange-50 text-orange-700 border-orange-200 {% endif %}">
+                                    {{ cand.test_result }}
+                                </span>
+                            </td>
+                            <td class="px-4 py-3">
+                                <span class="text-gray-600 font-semibold">{{ cand.status.replace('_', ' ') }}</span>
+                            </td>
+                            <td class="px-4 py-3 text-right">
+                                <button type="button" onclick="openEditEvaluationModal({{ cand.id }}, '{{ cand.full_name }}', '{{ cand.rn_number }}', '{{ cand.test_result }}', '{{ cand.rejection_reason or '' }}')"
+                                        class="px-3 py-1.5 bg-yellow-400 hover:bg-yellow-500 text-black border border-yellow-500 font-bold rounded-lg text-xs transition inline-flex items-center gap-1 shadow-sm">
+                                    <i class="fa-solid fa-pen-to-square"></i>
+                                    <span>Edit Result</span>
+                                </button>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <p class="text-xs text-gray-400 py-3 text-center">No evaluations completed yet.</p>
+        {% endif %}
+    </div>
+
+</div>
+
+<!-- EDIT EVALUATION RESULT MODAL -->
+<div id="editEvaluationModal" class="hidden fixed inset-0 bg-black bg-opacity-40 z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full overflow-hidden border border-gray-200">
+        <div class="px-6 py-4 bg-gray-50 border-b border-gray-200 flex items-center justify-between">
+            <h3 class="font-black text-sm text-black flex items-center gap-2">
+                <i class="fa-solid fa-pen-to-square text-amber-500"></i>
+                <span>Modify Test Track Result</span>
+            </h3>
+            <button onclick="document.getElementById('editEvaluationModal').classList.add('hidden')" class="text-gray-400 hover:text-black">
+                <i class="fa-solid fa-xmark text-lg"></i>
+            </button>
+        </div>
+        <form action="{{ url_for('edit_evaluation') }}" method="POST" class="p-6 space-y-4 text-xs">
+            <input type="hidden" id="edit_eval_app_id" name="application_id" value="">
+            
+            <div class="bg-gray-50 p-3 rounded-xl border border-gray-200">
+                <span class="text-gray-500 block text-[11px]">Candidate:</span>
+                <strong id="edit_eval_cand_name" class="text-black block text-sm font-black"></strong>
+                <span class="text-gray-500 text-[11px]">RN Number: <code id="edit_eval_cand_rn" class="font-mono text-black font-bold"></code></span>
+            </div>
+
+            <div>
+                <label class="block font-bold text-black uppercase tracking-wider mb-1.5">Updated Evaluation Result *</label>
+                <div class="grid grid-cols-3 gap-2">
+                    <label class="flex items-center justify-center p-2.5 border border-gray-300 rounded-xl cursor-pointer hover:bg-green-50 has-[:checked]:bg-green-100 has-[:checked]:border-green-500">
+                        <input type="radio" name="result" value="PASS" id="eval_pass" class="hidden" required>
+                        <span class="font-bold text-green-800"><i class="fa-solid fa-check mr-1"></i> PASS</span>
+                    </label>
+                    <label class="flex items-center justify-center p-2.5 border border-gray-300 rounded-xl cursor-pointer hover:bg-red-50 has-[:checked]:bg-red-100 has-[:checked]:border-red-500">
+                        <input type="radio" name="result" value="FAIL" id="eval_fail" class="hidden">
+                        <span class="font-bold text-red-800"><i class="fa-solid fa-xmark mr-1"></i> FAIL</span>
+                    </label>
+                    <label class="flex items-center justify-center p-2.5 border border-gray-300 rounded-xl cursor-pointer hover:bg-orange-50 has-[:checked]:bg-orange-100 has-[:checked]:border-orange-500">
+                        <input type="radio" name="result" value="ABSENT" id="eval_absent" class="hidden">
+                        <span class="font-bold text-orange-800"><i class="fa-solid fa-clock mr-1"></i> ABSENT</span>
+                    </label>
+                </div>
+            </div>
+
+            <div>
+                <label class="block font-bold text-black uppercase tracking-wider mb-1.5">Examiner Remarks</label>
+                <input type="text" id="edit_eval_remarks" name="remarks" placeholder="e.g. Cleared slalom re-assessment with 0 penalties"
+                       class="w-full px-3 py-2 border border-gray-300 rounded-xl text-black bg-white">
+            </div>
+
+            <div class="flex items-center gap-2 bg-yellow-50 p-3 rounded-xl border border-yellow-200">
+                <input type="checkbox" id="edit_eval_send_email" name="send_email" value="1" checked
+                       class="w-4 h-4 text-yellow-500 rounded border-gray-300 focus:ring-yellow-400">
+                <label for="edit_eval_send_email" class="text-[11px] text-gray-800 font-semibold cursor-pointer">
+                    Automatically trigger an updated result notification email to candidate
+                </label>
+            </div>
+
+            <div class="pt-2 flex justify-end gap-2">
+                <button type="button" onclick="document.getElementById('editEvaluationModal').classList.add('hidden')"
+                        class="px-4 py-2 bg-gray-100 hover:bg-gray-200 text-black rounded-xl font-bold border border-gray-300">
+                    Cancel
+                </button>
+                <button type="submit"
+                        class="px-5 py-2 bg-yellow-400 hover:bg-yellow-500 text-black border border-yellow-500 rounded-xl font-black shadow-sm">
+                    Save Updated Result
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- REASSIGN CANDIDATE MODAL -->
+<div id="reassignModal" class="hidden fixed inset-0 bg-black bg-opacity-40 z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full overflow-hidden border border-gray-200">
+        <div class="px-6 py-4 bg-gray-50 border-b border-gray-200 flex items-center justify-between">
+            <h3 class="font-black text-sm text-black flex items-center gap-2">
+                <i class="fa-solid fa-arrows-rotate text-amber-500"></i> Reassign / Reschedule Candidate
+            </h3>
+            <button onclick="document.getElementById('reassignModal').classList.add('hidden')" class="text-gray-400 hover:text-black">
+                <i class="fa-solid fa-xmark text-lg"></i>
+            </button>
+        </div>
+        <form action="{{ url_for('reassign_candidate_lot') }}" method="POST" class="p-6 space-y-4 text-xs">
+            <input type="hidden" id="reassign_app_id" name="application_id" value="">
+            <div class="bg-gray-50 p-3 rounded-xl border border-gray-200">
+                <span class="text-gray-500 block text-[11px]">Candidate:</span>
+                <strong id="reassign_cand_name" class="text-black block text-sm font-bold"></strong>
+                <span class="text-gray-500 text-[11px]">Current LOT: <span id="reassign_curr_lot" class="font-mono font-bold text-black"></span></span>
+            </div>
+            <div>
+                <label class="block font-bold text-black uppercase tracking-wider mb-1.5">Select New LOT Batch *</label>
+                <select name="new_lot_id" required class="w-full px-3 py-2 border border-gray-300 rounded-xl bg-white text-black font-semibold">
+                    {% for lot in lots %}
+                        <option value="{{ lot.id }}">{{ lot.lot_code }} — {{ lot.title }} ({{ lot.test_date }} at {{ lot.test_time }})</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div>
+                <label class="block font-bold text-black uppercase tracking-wider mb-1.5">Reason for Rescheduling (Included in Candidate Email)</label>
+                <input type="text" name="reason" placeholder="e.g. Change of shift or candidate re-booking" class="w-full px-3 py-2 border border-gray-300 rounded-xl text-black bg-white">
+            </div>
+            <div class="pt-2 flex justify-end gap-2">
+                <button type="button" onclick="document.getElementById('reassignModal').classList.add('hidden')" class="px-4 py-2 bg-gray-100 hover:bg-gray-200 text-black rounded-xl font-bold border border-gray-300">Cancel</button>
+                <button type="submit" class="px-5 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-bold shadow-sm">Update & Notify Candidate</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- EDIT LOT MODAL -->
+<div id="editLotModal" class="hidden fixed inset-0 bg-black bg-opacity-40 z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-lg w-full overflow-hidden border border-gray-200">
+        <div class="px-6 py-4 bg-gray-50 border-b border-gray-200 flex items-center justify-between">
+            <h3 class="font-black text-base text-black flex items-center gap-2">
+                <i class="fa-solid fa-pen-to-square text-amber-500"></i> Modify Test Track LOT
+            </h3>
+            <button onclick="document.getElementById('editLotModal').classList.add('hidden')" class="text-gray-400 hover:text-black">
+                <i class="fa-solid fa-xmark text-lg"></i>
+            </button>
+        </div>
+        <form action="{{ url_for('edit_lot') }}" method="POST" class="p-6 space-y-4 text-xs">
+            <input type="hidden" id="edit_lot_id" name="lot_id" value="">
+            <div class="grid grid-cols-2 gap-4">
+                <div>
+                    <label class="block font-bold text-black uppercase tracking-wider mb-1.5">LOT Code *</label>
+                    <input type="text" id="edit_lot_code" name="lot_code" required class="w-full px-3 py-2 border border-gray-300 rounded-xl uppercase font-mono font-bold text-black bg-white">
+                </div>
+                <div>
+                    <label class="block font-bold text-black uppercase tracking-wider mb-1.5">Batch Title *</label>
+                    <input type="text" id="edit_lot_title" name="title" required class="w-full px-3 py-2 border border-gray-300 rounded-xl text-black bg-white font-medium">
+                </div>
+                <div>
+                    <label class="block font-bold text-black uppercase tracking-wider mb-1.5">Test Date *</label>
+                    <input type="date" id="edit_lot_date" name="test_date" required class="w-full px-3 py-2 border border-gray-300 rounded-xl text-black bg-white">
+                </div>
+                <div>
+                    <label class="block font-bold text-black uppercase tracking-wider mb-1.5">Reporting Time *</label>
+                    <input type="time" id="edit_lot_time" name="test_time" required class="w-full px-3 py-2 border border-gray-300 rounded-xl text-black bg-white">
+                </div>
+            </div>
+            <div>
+                <label class="block font-bold text-black uppercase tracking-wider mb-1.5">Venue / Track Zone *</label>
+                <input type="text" id="edit_lot_venue" name="venue" required class="w-full px-3 py-2 border border-gray-300 rounded-xl text-black bg-white">
+            </div>
+            <div>
+                <label class="block font-bold text-black uppercase tracking-wider mb-1.5">Safety Notes / Instructions</label>
+                <textarea id="edit_lot_notes" name="notes" rows="2" class="w-full px-3 py-2 border border-gray-300 rounded-xl text-black bg-white"></textarea>
+            </div>
+            <p class="text-[11px] text-gray-500 italic">
+                <i class="fa-solid fa-envelope text-amber-500 mr-1"></i> Saving changes automatically dispatches an update email to all candidates in this LOT.
+            </p>
+            <div class="pt-2 flex justify-end gap-2">
+                <button type="button" onclick="document.getElementById('editLotModal').classList.add('hidden')" class="px-4 py-2 bg-gray-100 hover:bg-gray-200 text-black rounded-xl font-bold border border-gray-300">Cancel</button>
+                <button type="submit" class="px-5 py-2 bg-yellow-400 hover:bg-yellow-500 text-black border border-yellow-500 rounded-xl font-black shadow-sm">Save Changes & Dispatch Emails</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- CREATE LOT MODAL -->
+<div id="createLotModal" class="hidden fixed inset-0 bg-black bg-opacity-40 z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-lg w-full overflow-hidden border border-gray-200">
+        <div class="px-6 py-4 bg-gray-50 border-b border-gray-200 flex items-center justify-between">
+            <h3 class="font-black text-base text-black flex items-center gap-2">
+                <i class="fa-solid fa-calendar-plus text-amber-500"></i> Create Test Track LOT Batch
+            </h3>
+            <button onclick="document.getElementById('createLotModal').classList.add('hidden')" class="text-gray-400 hover:text-black">
+                <i class="fa-solid fa-xmark text-lg"></i>
+            </button>
+        </div>
+        <form action="{{ url_for('create_lot') }}" method="POST" class="p-6 space-y-4 text-xs">
+            <div class="grid grid-cols-2 gap-4">
+                <div>
+                    <label class="block font-bold text-black uppercase tracking-wider mb-1.5">LOT Code *</label>
+                    <input type="text" name="lot_code" required placeholder="e.g. LOT-01 or LOT-02" class="w-full px-3 py-2 border border-gray-300 rounded-xl uppercase font-mono font-bold text-black bg-white">
+                </div>
+                <div>
+                    <label class="block font-bold text-black uppercase tracking-wider mb-1.5">Batch Title *</label>
+                    <input type="text" name="title" required placeholder="e.g. Proving Ground Batch A" class="w-full px-3 py-2 border border-gray-300 rounded-xl text-black bg-white font-medium">
+                </div>
+                <div>
+                    <label class="block font-bold text-black uppercase tracking-wider mb-1.5">Test Date *</label>
+                    <input type="date" name="test_date" required class="w-full px-3 py-2 border border-gray-300 rounded-xl text-black bg-white">
+                </div>
+                <div>
+                    <label class="block font-bold text-black uppercase tracking-wider mb-1.5">Reporting Time *</label>
+                    <input type="time" name="test_time" required class="w-full px-3 py-2 border border-gray-300 rounded-xl text-black bg-white">
+                </div>
+            </div>
+            <div>
+                <label class="block font-bold text-black uppercase tracking-wider mb-1.5">Venue / Track Zone *</label>
+                <input type="text" name="venue" required placeholder="e.g. Renault Plant Test Track Zone B, Sector 3" class="w-full px-3 py-2 border border-gray-300 rounded-xl text-black bg-white">
+            </div>
+            <div>
+                <label class="block font-bold text-black uppercase tracking-wider mb-1.5">Safety Notes / Instructions</label>
+                <textarea name="notes" rows="2" placeholder="Helmets, safety shoes and valid state DL mandatory." class="w-full px-3 py-2 border border-gray-300 rounded-xl text-black bg-white"></textarea>
+            </div>
+            <div class="pt-2 flex justify-end gap-2">
+                <button type="button" onclick="document.getElementById('createLotModal').classList.add('hidden')" class="px-4 py-2 bg-gray-100 hover:bg-gray-200 text-black rounded-xl font-bold border border-gray-300">Cancel</button>
+                <button type="submit" class="px-5 py-2 bg-yellow-400 hover:bg-yellow-500 text-black border border-yellow-500 rounded-xl font-black shadow-sm">Save LOT Batch</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    function openReassignModal(appId, candName, currLot) {
+        document.getElementById('reassign_app_id').value = appId;
+        document.getElementById('reassign_cand_name').innerText = candName;
+        document.getElementById('reassign_curr_lot').innerText = currLot;
+        document.getElementById('reassignModal').classList.remove('hidden');
+    }
+
+    function openEditLotModal(lotId, code, title, date, time, venue, notes) {
+        document.getElementById('edit_lot_id').value = lotId;
+        document.getElementById('edit_lot_code').value = code;
+        document.getElementById('edit_lot_title').value = title;
+        document.getElementById('edit_lot_date').value = date;
+        document.getElementById('edit_lot_time').value = time;
+        document.getElementById('edit_lot_venue').value = venue;
+        document.getElementById('edit_lot_notes').value = notes;
+        document.getElementById('editLotModal').classList.remove('hidden');
+    }
+
+    function openEditEvaluationModal(appId, candName, candRn, currentResult, remarks) {
+        document.getElementById('edit_eval_app_id').value = appId;
+        document.getElementById('edit_eval_cand_name').innerText = candName;
+        document.getElementById('edit_eval_cand_rn').innerText = candRn;
+        document.getElementById('edit_eval_remarks').value = remarks || '';
+        
+        if (currentResult === 'PASS') {
+            document.getElementById('eval_pass').checked = true;
+        } else if (currentResult === 'FAIL') {
+            document.getElementById('eval_fail').checked = true;
+        } else if (currentResult === 'ABSENT') {
+            document.getElementById('eval_absent').checked = true;
+        }
+        document.getElementById('editEvaluationModal').classList.remove('hidden');
+    }
+</script>
+{% endblock %}

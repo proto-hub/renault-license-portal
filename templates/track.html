@@ -1,0 +1,367 @@
+{% extends "base.html" %}
+
+{% block title %}Track Application - Renault Group{% endblock %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto space-y-6">
+
+    <!-- Search / Tracker Input Bar -->
+    <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+        <h1 class="text-xl font-bold text-gray-900 mb-2 flex items-center gap-2">
+            <i class="fa-solid fa-magnifying-glass-location text-renault-yellow"></i>
+            Live Track Driving License Status & History
+        </h1>
+        <p class="text-sm text-gray-600 mb-4">
+            Enter your <strong>Application Number</strong> (e.g. <code class="bg-gray-100 px-1 py-0.5 rounded text-gray-800 font-mono">RN-DL-2611-032C</code>), your <strong>Renault Email ID</strong>, or <strong>RN Number</strong> to view your live tracking and submission history.
+        </p>
+        
+        <form action="{{ url_for('track') }}" method="GET" class="flex gap-3">
+            <input type="text" name="app_number" value="{{ app_number or '' }}" required placeholder="Enter Application No, Email ID, or RN Number..."
+                class="flex-grow px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-400 focus:border-yellow-400 text-sm font-medium bg-white text-black">
+            <button type="submit" class="px-6 py-2.5 bg-yellow-400 hover:bg-yellow-500 text-black font-black rounded-lg transition border border-yellow-500 flex items-center gap-2 shadow-sm">
+                <i class="fa-solid fa-magnifying-glass"></i>
+                <span>Track & View</span>
+            </button>
+        </form>
+    </div>
+
+    <!-- Complete User History Section (if multiple records found) -->
+    {% if user_history and user_history|length > 1 %}
+    <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6 space-y-3">
+        <h3 class="text-base font-bold text-black flex items-center gap-2">
+            <i class="fa-solid fa-user-clock text-blue-600"></i>
+            <span>Your Submission History ({{ user_history|length }} Applications Found)</span>
+        </h3>
+        <div class="overflow-x-auto">
+            <table class="min-w-full divide-y divide-gray-200 text-xs">
+                <thead class="bg-gray-50 text-black">
+                    <tr>
+                        <th class="px-4 py-2 text-left font-bold text-black">App No.</th>
+                        <th class="px-4 py-2 text-left font-bold text-black">Submitted Date</th>
+                        <th class="px-4 py-2 text-left font-bold text-black">Status</th>
+                        <th class="px-4 py-2 text-left font-bold text-black">License ID</th>
+                        <th class="px-4 py-2 text-right font-bold text-black">Action</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-gray-200 text-black">
+                    {% for h in user_history %}
+                    <tr class="hover:bg-yellow-50 {% if h.app_number == app_data.app_number %}bg-yellow-50{% endif %}">
+                        <td class="px-4 py-2 font-mono font-bold text-black">{{ h.app_number }}</td>
+                        <td class="px-4 py-2 text-gray-700">{{ h.created_at }}</td>
+                        <td class="px-4 py-2">
+                            <span class="px-2 py-0.5 rounded text-[11px] font-semibold
+                                {% if 'REJECTED' in h.status or 'FAILED' in h.status %} bg-red-100 text-red-800
+                                {% elif h.status == 'LICENSE_GENERATED' %} bg-green-100 text-green-800
+                                {% else %} bg-yellow-100 text-yellow-800 {% endif %}">
+                                {{ h.status }}
+                            </span>
+                        </td>
+                        <td class="px-4 py-2 font-mono text-black font-semibold">{{ h.license_number or '-' }}</td>
+                        <td class="px-4 py-2 text-right">
+                            <a href="{{ url_for('track', app_number=h.app_number) }}" class="text-blue-600 hover:underline font-bold">View Progression</a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    {% endif %}
+
+    {% if app_data %}
+        <!-- Application Found: Overview Banner -->
+        <div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+            <div class="bg-white px-6 py-4 text-black flex flex-col sm:flex-row sm:items-center sm:justify-between border-b-4 border-renault-yellow gap-2">
+                <div>
+                    <span class="text-xs text-amber-600 font-mono uppercase tracking-wider font-bold">Application Reference</span>
+                    <h2 class="text-2xl font-black text-black">{{ app_data.app_number }}</h2>
+                </div>
+                <div>
+                    <!-- Status Badge -->
+                    {% set st = app_data.status %}
+                    <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider border
+                        {% if 'REJECTED' in st or 'FAILED' in st %} bg-red-50 text-red-800 border-red-300
+                        {% elif st == 'LICENSE_GENERATED' %} bg-green-50 text-green-800 border-green-300
+                        {% elif st == 'TEST_ABSENT' %} bg-orange-50 text-orange-800 border-orange-300
+                        {% else %} bg-yellow-100 text-black border-yellow-400 {% endif %}">
+                        <i class="fa-solid 
+                            {% if 'REJECTED' in st or 'FAILED' in st %} fa-circle-xmark
+                            {% elif st == 'LICENSE_GENERATED' %} fa-circle-check
+                            {% elif st == 'TEST_ABSENT' %} fa-user-clock
+                            {% else %} fa-clock {% endif %} mr-1.5"></i>
+                        {{ st.replace('_', ' ') }}
+                    </span>
+                </div>
+            </div>
+
+            <!-- Candidate Details & Photo -->
+            <div class="p-6 grid grid-cols-1 md:grid-cols-4 gap-6">
+                <!-- Photo -->
+                <div class="flex flex-col items-center justify-center p-3 bg-gray-50 rounded-lg border border-gray-200">
+                    <img src="{{ url_for('static', filename='uploads/' + app_data.photo_filename) }}" 
+                         alt="Applicant Photo" 
+                         class="w-28 h-36 object-cover rounded shadow-md border-2 border-renault-yellow">
+                    <span class="mt-2 text-xs font-semibold text-gray-700">{{ app_data.full_name }}</span>
+                    <span class="text-xs text-gray-400">{{ app_data.rn_number }}</span>
+                </div>
+
+                <!-- Details Grid -->
+                <div class="md:col-span-3 grid grid-cols-2 sm:grid-cols-3 gap-4 text-sm">
+                    <div>
+                        <span class="text-xs text-gray-400 block font-medium">Email Address</span>
+                        <span class="font-semibold text-gray-800 break-words">{{ app_data.email }}</span>
+                    </div>
+                    <div>
+                        <span class="text-xs text-gray-400 block font-medium">Blood Group</span>
+                        <span class="inline-block px-2 py-0.5 bg-red-100 text-red-700 font-bold rounded text-xs">
+                            {{ app_data.blood_group }}
+                        </span>
+                    </div>
+                    <div>
+                        <span class="text-xs text-gray-400 block font-medium">Contact Phone</span>
+                        <span class="font-semibold text-gray-800">{{ app_data.contact_number }}</span>
+                    </div>
+                    <div>
+                        <span class="text-xs text-gray-400 block font-medium">State DL No.</span>
+                        <span class="font-semibold text-gray-800">{{ app_data.state_dl_number }}</span>
+                    </div>
+                    <div>
+                        <span class="text-xs text-gray-400 block font-medium">Assigned GM</span>
+                        <span class="font-mono text-xs text-gray-700">{{ app_data.gm_email }}</span>
+                    </div>
+                    <div>
+                        <span class="text-xs text-gray-400 block font-medium">Assigned VP</span>
+                        <span class="font-mono text-xs text-gray-700">{{ app_data.vp_email }}</span>
+                    </div>
+
+                    {% if lot_data %}
+                    <div class="col-span-2 sm:col-span-3 bg-yellow-50 p-3 rounded border border-yellow-200 text-xs">
+                        <strong class="text-yellow-800 flex items-center gap-1">
+                            <i class="fa-solid fa-flag-checkered"></i> Scheduled Track Evaluation:
+                        </strong>
+                        <div class="mt-1 grid grid-cols-2 sm:grid-cols-4 gap-2 text-gray-700">
+                            <div><span class="text-gray-400">LOT:</span> <strong>{{ lot_data.lot_code }}</strong></div>
+                            <div><span class="text-gray-400">Date:</span> <strong>{{ lot_data.test_date }}</strong></div>
+                            <div><span class="text-gray-400">Time:</span> <strong>{{ lot_data.test_time }}</strong></div>
+                            <div><span class="text-gray-400">Venue:</span> <strong>{{ lot_data.venue }}</strong></div>
+                        </div>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- License Download Bar (if issued) -->
+            {% if app_data.status == 'LICENSE_GENERATED' %}
+            <div class="px-6 py-4 bg-green-50 border-t border-green-200 flex flex-col sm:flex-row items-center justify-between gap-4">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-full bg-green-500 text-white flex items-center justify-center text-lg">
+                        <i class="fa-solid fa-award"></i>
+                    </div>
+                    <div>
+                        <h4 class="font-bold text-green-900">Driving License Active & Issued!</h4>
+                        <p class="text-xs text-green-700">License ID: <strong class="font-mono">{{ app_data.license_number }}</strong></p>
+                    </div>
+                </div>
+                <div class="flex gap-2">
+                    <a href="{{ url_for('view_license', app_number=app_data.app_number) }}" class="px-4 py-2 bg-yellow-400 hover:bg-yellow-500 text-black text-xs font-black rounded shadow-sm border border-yellow-500 transition flex items-center gap-1.5">
+                        <i class="fa-solid fa-eye"></i> View License Card
+                    </a>
+                    <a href="{{ url_for('download_pdf', app_number=app_data.app_number) }}" class="px-4 py-2 bg-green-600 hover:bg-green-700 text-white text-xs font-bold rounded shadow transition flex items-center gap-1.5">
+                        <i class="fa-solid fa-file-pdf"></i> Download PDF
+                    </a>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+
+        <!-- Visual Stepper Timeline -->
+        <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+            <h3 class="text-base font-bold text-gray-800 mb-6 flex items-center gap-2">
+                <i class="fa-solid fa-bars-progress text-renault-yellow"></i>
+                Multi-Level Approval & Evaluation Lifecycle
+            </h3>
+
+            {% set stage = app_data.current_stage %}
+            {% set status = app_data.status %}
+
+            <div class="relative pl-6 border-l-2 border-gray-200 space-y-8">
+                <!-- Step 1: Submission -->
+                <div class="relative">
+                    <span class="absolute -left-[31px] top-0 w-6 h-6 rounded-full bg-green-500 text-white flex items-center justify-center text-xs">
+                        <i class="fa-solid fa-check"></i>
+                    </span>
+                    <h4 class="text-sm font-bold text-gray-800">1. Application Submitted</h4>
+                    <p class="text-xs text-gray-500 mt-0.5">Details saved and auto-mapped to GM & VP from Excel.</p>
+                </div>
+
+                <!-- Step 2: GM Approval -->
+                <div class="relative">
+                    <span class="absolute -left-[31px] top-0 w-6 h-6 rounded-full flex items-center justify-center text-xs text-white
+                        {% if 'GM_REJECTED' in status %} bg-red-500
+                        {% elif stage == 'GM' %} bg-yellow-400 text-black animate-pulse
+                        {% else %} bg-green-500 {% endif %}">
+                        {% if 'GM_REJECTED' in status %}<i class="fa-solid fa-xmark"></i>
+                        {% elif stage == 'GM' %}<i class="fa-solid fa-hourglass-half"></i>
+                        {% else %}<i class="fa-solid fa-check"></i>{% endif %}
+                    </span>
+                    <h4 class="text-sm font-bold text-gray-800">2. General Manager (GM) Approval</h4>
+                    <p class="text-xs text-gray-500 mt-0.5">
+                        Reviewing Officer: <code class="font-mono text-gray-700">{{ app_data.gm_email }}</code>
+                    </p>
+                </div>
+
+                <!-- Step 3: VP Approval -->
+                <div class="relative">
+                    <span class="absolute -left-[31px] top-0 w-6 h-6 rounded-full flex items-center justify-center text-xs text-white
+                        {% if 'VP_REJECTED' in status %} bg-red-500
+                        {% elif stage in ['SUBMISSION', 'GM'] %} bg-gray-300
+                        {% elif stage == 'VP' %} bg-yellow-400 text-black animate-pulse
+                        {% else %} bg-green-500 {% endif %}">
+                        {% if 'VP_REJECTED' in status %}<i class="fa-solid fa-xmark"></i>
+                        {% elif stage in ['SUBMISSION', 'GM'] %}<i class="fa-solid fa-circle text-[8px]"></i>
+                        {% elif stage == 'VP' %}<i class="fa-solid fa-hourglass-half"></i>
+                        {% else %}<i class="fa-solid fa-check"></i>{% endif %}
+                    </span>
+                    <h4 class="text-sm font-bold text-gray-800">3. Vice President (VP) Approval</h4>
+                    <p class="text-xs text-gray-500 mt-0.5">Reviewing Officer: <code class="font-mono text-gray-700">{{ app_data.vp_email }}</code></p>
+                </div>
+
+                <!-- Step 4: L3 Approval -->
+                <div class="relative">
+                    <span class="absolute -left-[31px] top-0 w-6 h-6 rounded-full flex items-center justify-center text-xs text-white
+                        {% if 'L3_REJECTED' in status %} bg-red-500
+                        {% elif stage in ['SUBMISSION', 'GM', 'VP'] %} bg-gray-300
+                        {% elif stage == 'L3' %} bg-yellow-400 text-black animate-pulse
+                        {% else %} bg-green-500 {% endif %}">
+                        {% if 'L3_REJECTED' in status %}<i class="fa-solid fa-xmark"></i>
+                        {% elif stage in ['SUBMISSION', 'GM', 'VP'] %}<i class="fa-solid fa-circle text-[8px]"></i>
+                        {% elif stage == 'L3' %}<i class="fa-solid fa-hourglass-half"></i>
+                        {% else %}<i class="fa-solid fa-check"></i>{% endif %}
+                    </span>
+                    <h4 class="text-sm font-bold text-gray-800">4. Level 3 (L3) Safety Authority Approval</h4>
+                    <p class="text-xs text-gray-500 mt-0.5">Safety & Protocol Officer review.</p>
+                </div>
+
+                <!-- Step 5: L4 Approval -->
+                <div class="relative">
+                    <span class="absolute -left-[31px] top-0 w-6 h-6 rounded-full flex items-center justify-center text-xs text-white
+                        {% if 'L4_REJECTED' in status %} bg-red-500
+                        {% elif stage in ['SUBMISSION', 'GM', 'VP', 'L3'] %} bg-gray-300
+                        {% elif stage == 'L4' %} bg-yellow-400 text-black animate-pulse
+                        {% else %} bg-green-500 {% endif %}">
+                        {% if 'L4_REJECTED' in status %}<i class="fa-solid fa-xmark"></i>
+                        {% elif stage in ['SUBMISSION', 'GM', 'VP', 'L3'] %}<i class="fa-solid fa-circle text-[8px]"></i>
+                        {% elif stage == 'L4' %}<i class="fa-solid fa-hourglass-half"></i>
+                        {% else %}<i class="fa-solid fa-check"></i>{% endif %}
+                    </span>
+                    <h4 class="text-sm font-bold text-gray-800">5. Level 4 (L4) Operations Authority Approval</h4>
+                    <p class="text-xs text-gray-500 mt-0.5">Plant Operations final pre-track authorization.</p>
+                </div>
+
+                <!-- Step 6: Test Track Evaluation -->
+                <div class="relative">
+                    <span class="absolute -left-[31px] top-0 w-6 h-6 rounded-full flex items-center justify-center text-xs text-white
+                        {% if 'TEST_FAILED' in status %} bg-red-500
+                        {% elif status == 'TEST_ABSENT' %} bg-orange-500
+                        {% elif stage in ['INVIGILATOR', 'TEST_TRACK', 'REASSIGNED_NEXT_LOT'] %} bg-yellow-400 text-black animate-pulse
+                        {% elif stage in ['PRINTING_L1', 'PRINTING_L2', 'COMPLETED'] %} bg-green-500
+                        {% else %} bg-gray-300 {% endif %}">
+                        {% if 'TEST_FAILED' in status %}<i class="fa-solid fa-xmark"></i>
+                        {% elif status == 'TEST_ABSENT' %}<i class="fa-solid fa-rotate-right"></i>
+                        {% elif stage in ['PRINTING_L1', 'PRINTING_L2', 'COMPLETED'] %}<i class="fa-solid fa-check"></i>
+                        {% else %}<i class="fa-solid fa-flag-checkered text-[10px]"></i>{% endif %}
+                    </span>
+                    <h4 class="text-sm font-bold text-gray-800">6. Test Track Practical Evaluation (Invigilator)</h4>
+                    <p class="text-xs text-gray-500 mt-0.5">
+                        {% if status == 'TEST_ABSENT' %}
+                            <span class="text-orange-600 font-semibold">Marked Absent. Automatically rescheduled to Next LOT.</span>
+                        {% elif app_data.test_result == 'PASS' %}
+                            <span class="text-green-600 font-semibold">Passed track evaluation!</span>
+                        {% elif app_data.test_result == 'FAIL' %}
+                            <span class="text-red-600 font-semibold">Test failed.</span>
+                        {% else %}
+                            Pending track evaluation or LOT slot assignment.
+                        {% endif %}
+                    </p>
+                </div>
+
+                <!-- Step 7: Printing Approvals (L1 & L2) -->
+                <div class="relative">
+                    <span class="absolute -left-[31px] top-0 w-6 h-6 rounded-full flex items-center justify-center text-xs text-white
+                        {% if 'PRINTING' in status and 'REJECTED' in status %} bg-red-500
+                        {% elif stage in ['PRINTING_L1', 'PRINTING_L2'] %} bg-yellow-400 text-black animate-pulse
+                        {% elif stage == 'COMPLETED' %} bg-green-500
+                        {% else %} bg-gray-300 {% endif %}">
+                        {% if 'PRINTING' in status and 'REJECTED' in status %}<i class="fa-solid fa-xmark"></i>
+                        {% elif stage == 'COMPLETED' %}<i class="fa-solid fa-check"></i>
+                        {% elif stage in ['PRINTING_L1', 'PRINTING_L2'] %}<i class="fa-solid fa-hourglass-half"></i>
+                        {% else %}<i class="fa-solid fa-circle text-[8px]"></i>{% endif %}
+                    </span>
+                    <h4 class="text-sm font-bold text-gray-800">7. License Printing Sign-Off (L1 ➔ L2)</h4>
+                    <p class="text-xs text-gray-500 mt-0.5">Dual-authorization for official plant driving badge release.</p>
+                </div>
+
+                <!-- Step 8: License Issued -->
+                <div class="relative">
+                    <span class="absolute -left-[31px] top-0 w-6 h-6 rounded-full flex items-center justify-center text-xs text-white
+                        {% if status == 'LICENSE_GENERATED' %} bg-green-500
+                        {% else %} bg-gray-300 {% endif %}">
+                        {% if status == 'LICENSE_GENERATED' %}<i class="fa-solid fa-award"></i>
+                        {% else %}<i class="fa-solid fa-id-card text-[10px]"></i>{% endif %}
+                    </span>
+                    <h4 class="text-sm font-bold text-gray-800">8. Digital License Generated & Emailed</h4>
+                    <p class="text-xs text-gray-500 mt-0.5">High-resolution printable card and PDF certificate issued to applicant.</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Audit Trail / Log History -->
+        <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+            <h3 class="text-base font-bold text-gray-800 mb-4 flex items-center gap-2">
+                <i class="fa-solid fa-list-check text-renault-yellow"></i>
+                Detailed Activity Log
+            </h3>
+            
+            <div class="overflow-x-auto">
+                <table class="min-w-full divide-y divide-gray-200 text-xs">
+                    <thead class="bg-gray-50">
+                        <tr>
+                            <th class="px-4 py-2 text-left font-semibold text-gray-600">Timestamp</th>
+                            <th class="px-4 py-2 text-left font-semibold text-gray-600">Stage</th>
+                            <th class="px-4 py-2 text-left font-semibold text-gray-600">Action</th>
+                            <th class="px-4 py-2 text-left font-semibold text-gray-600">Actor / By</th>
+                            <th class="px-4 py-2 text-left font-semibold text-gray-600">Remarks</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-gray-200">
+                        {% for log in logs %}
+                        <tr class="hover:bg-gray-50">
+                            <td class="px-4 py-2.5 text-gray-500 whitespace-nowrap">{{ log.timestamp }}</td>
+                            <td class="px-4 py-2.5 font-bold text-gray-700">{{ log.stage }}</td>
+                            <td class="px-4 py-2.5">
+                                <span class="px-2 py-0.5 rounded text-[11px] font-semibold
+                                    {% if log.action in ['APPROVED', 'PASSED', 'ISSUED'] %} bg-green-100 text-green-800
+                                    {% elif log.action in ['REJECTED', 'FAILED'] %} bg-red-100 text-red-800
+                                    {% elif log.action == 'ABSENT' %} bg-orange-100 text-orange-800
+                                    {% else %} bg-blue-100 text-blue-800 {% endif %}">
+                                    {{ log.action }}
+                                </span>
+                            </td>
+                            <td class="px-4 py-2.5 text-gray-600 font-mono">{{ log.actor_email or '-' }}</td>
+                            <td class="px-4 py-2.5 text-gray-700">{{ log.remarks or '-' }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+    {% elif app_number %}
+        <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-8 text-center text-gray-500">
+            <i class="fa-solid fa-folder-open text-4xl text-gray-300 mb-2"></i>
+            <p>No application found with reference number <strong>{{ app_number }}</strong>.</p>
+        </div>
+    {% endif %}
+
+</div>
+{% endblock %}

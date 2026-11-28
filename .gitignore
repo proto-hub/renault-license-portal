@@ -1,0 +1,12 @@
+__pycache__/
+*.py[cod]
+*$py.class
+venv/
+.env
+.idea/
+.vscode/
+*.swp
+static/uploads/*.jpg
+static/uploads/*.png
+static/licenses/*.pdf
+static/licenses/*.png

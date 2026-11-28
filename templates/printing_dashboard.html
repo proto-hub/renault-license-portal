@@ -1,0 +1,168 @@
+{% extends "base.html" %}
+
+{% block title %}License Printing Authorization ({{ level }}) - Renault Group{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+
+    <!-- Header -->
+    <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+        <div>
+            <h1 class="text-2xl font-black text-black flex items-center gap-2">
+                <i class="fa-solid fa-id-card text-purple-600"></i>
+                <span>Driving License Printing Authorization</span>
+                <span class="ml-2 px-3 py-1 rounded-full text-xs font-black bg-yellow-100 text-black border border-yellow-400">
+                    Stage: {{ level }}
+                </span>
+            </h1>
+            <p class="text-sm text-gray-600 mt-1">Review candidates who passed the track test and authorize digital license issuance.</p>
+        </div>
+
+        <!-- Level Selector Pills -->
+        <div class="flex gap-2 text-xs font-bold">
+            <a href="{{ url_for('printing_dashboard', level='L1') }}" 
+               class="px-4 py-2 rounded-lg transition {% if level == 'L1' %} bg-yellow-400 text-black font-black border-2 border-yellow-500 shadow-sm {% else %} bg-white text-black border border-gray-300 hover:bg-gray-100 font-bold {% endif %}">
+                1. Printing Approval (L1)
+            </a>
+            <a href="{{ url_for('printing_dashboard', level='L2') }}" 
+               class="px-4 py-2 rounded-lg transition {% if level == 'L2' %} bg-yellow-400 text-black font-black border-2 border-yellow-500 shadow-sm {% else %} bg-white text-black border border-gray-300 hover:bg-gray-100 font-bold {% endif %}">
+                2. Final Sign-Off & Generation (L2)
+            </a>
+        </div>
+    </div>
+
+    <!-- PENDING PRINTING APPROVALS -->
+    <div class="space-y-4">
+        <h2 class="text-base font-bold text-gray-900 flex items-center gap-2">
+            <span class="w-3 h-3 rounded-full bg-purple-500"></span>
+            <span>Candidates Awaiting {{ level }} Printing Sign-Off</span>
+            <span class="px-2 py-0.5 rounded-full bg-purple-100 text-purple-800 text-xs font-bold">{{ pending|length }}</span>
+        </h2>
+
+        {% if pending %}
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                {% for app in pending %}
+                <div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden hover:shadow-md transition">
+                    <div class="p-5 flex gap-4">
+                        <!-- Photo -->
+                        <div class="flex-shrink-0">
+                            <img src="{{ url_for('static', filename='uploads/' + app.photo_filename) }}" 
+                                 alt="Photo" 
+                                 class="w-20 h-24 object-cover rounded-lg border-2 border-renault-yellow shadow-sm">
+                        </div>
+
+                        <!-- Info -->
+                        <div class="flex-grow space-y-1 text-xs">
+                            <div class="flex items-center justify-between">
+                                <span class="font-bold text-sm text-gray-900">{{ app.full_name }}</span>
+                                <span class="px-2 py-0.5 rounded bg-green-100 text-green-800 font-bold text-[10px]">
+                                    <i class="fa-solid fa-check"></i> TRACK TEST PASSED
+                                </span>
+                            </div>
+                            <p class="text-gray-500 font-mono">App: <strong>{{ app.app_number }}</strong> &bull; RN: <strong>{{ app.rn_number }}</strong></p>
+                            <p class="text-gray-500">{{ app.email }}</p>
+                            <div class="flex gap-2 pt-1">
+                                <span class="px-2 py-0.5 bg-red-100 text-red-700 font-bold rounded">Blood: {{ app.blood_group }}</span>
+                                <span class="px-2 py-0.5 bg-gray-100 text-gray-700 rounded">DL: {{ app.state_dl_number }}</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Action Buttons -->
+                    <div class="bg-gray-50 px-5 py-3 border-t border-gray-200 flex items-center justify-between gap-3">
+                        <span class="text-xs text-gray-500">
+                            {% if level == 'L1' %}Approval will route to Printing L2
+                            {% else %}Approval will immediately generate License Badge PDF/PNG{% endif %}
+                        </span>
+                        
+                        <div class="flex items-center gap-2">
+                            <!-- Reject -->
+                            <form action="{{ url_for('approver_action') }}" method="POST" onsubmit="return confirm('Reject license printing for {{ app.full_name }}?');">
+                                <input type="hidden" name="application_id" value="{{ app.id }}">
+                                <input type="hidden" name="stage" value="PRINTING_{{ level }}">
+                                <input type="hidden" name="action" value="REJECT">
+                                <input type="hidden" name="actor_email" value="Printing {{ level }} Authority">
+                                <button type="submit" class="px-3 py-1.5 bg-red-500 hover:bg-red-600 text-white font-bold rounded text-xs transition">
+                                    Reject
+                                </button>
+                            </form>
+
+                            <!-- Approve -->
+                            <form action="{{ url_for('approver_action') }}" method="POST">
+                                <input type="hidden" name="application_id" value="{{ app.id }}">
+                                <input type="hidden" name="stage" value="PRINTING_{{ level }}">
+                                <input type="hidden" name="action" value="APPROVE">
+                                <input type="hidden" name="actor_email" value="Printing {{ level }} Authority">
+                                <button type="submit" class="px-4 py-1.5 bg-purple-600 hover:bg-purple-700 text-white font-bold rounded text-xs transition flex items-center gap-1 shadow-sm">
+                                    <i class="fa-solid fa-stamp"></i> Approve & Sign
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-8 text-center text-gray-500">
+                <i class="fa-solid fa-stamp text-3xl text-purple-400 mb-2"></i>
+                <p class="font-medium text-gray-700">No candidates currently awaiting {{ level }} printing authorization.</p>
+            </div>
+        {% endif %}
+    </div>
+
+    <!-- ISSUED LICENSES HISTORY -->
+    <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6 space-y-4">
+        <h2 class="text-base font-bold text-gray-900 flex items-center gap-2">
+            <i class="fa-solid fa-award text-green-500"></i>
+            <span>Recently Authorized & Issued Driving Licenses</span>
+        </h2>
+
+        {% if history %}
+            <div class="overflow-x-auto">
+                <table class="min-w-full divide-y divide-gray-200 text-xs">
+                    <thead class="bg-gray-50">
+                        <tr>
+                            <th class="px-4 py-2.5 text-left font-semibold text-gray-600">License ID</th>
+                            <th class="px-4 py-2.5 text-left font-semibold text-gray-600">Applicant</th>
+                            <th class="px-4 py-2.5 text-left font-semibold text-gray-600">RN Number</th>
+                            <th class="px-4 py-2.5 text-left font-semibold text-gray-600">Status</th>
+                            <th class="px-4 py-2.5 text-right font-semibold text-gray-600">Downloads</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-gray-200">
+                        {% for app in history %}
+                        <tr class="hover:bg-gray-50">
+                            <td class="px-4 py-2.5 font-mono font-bold text-gray-900">{{ app.license_number or '-' }}</td>
+                            <td class="px-4 py-2.5 font-bold text-gray-900">{{ app.full_name }}</td>
+                            <td class="px-4 py-2.5 text-gray-600">{{ app.rn_number }}</td>
+                            <td class="px-4 py-2.5">
+                                <span class="px-2 py-0.5 rounded font-semibold text-[11px]
+                                    {% if app.status == 'LICENSE_GENERATED' %} bg-green-100 text-green-800
+                                    {% else %} bg-red-100 text-red-800 {% endif %}">
+                                    {{ app.status }}
+                                </span>
+                            </td>
+                            <td class="px-4 py-2.5 text-right space-x-2">
+                                {% if app.status == 'LICENSE_GENERATED' %}
+                                <a href="{{ url_for('view_license', app_number=app.app_number) }}" class="text-blue-600 hover:underline">
+                                    <i class="fa-solid fa-eye"></i> View Card
+                                </a>
+                                <a href="{{ url_for('download_pdf', app_number=app.app_number) }}" class="text-green-600 hover:underline">
+                                    <i class="fa-solid fa-file-pdf"></i> PDF
+                                </a>
+                                {% else %}
+                                -
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <p class="text-xs text-gray-400 py-2">No licenses issued yet.</p>
+        {% endif %}
+    </div>
+
+</div>
+{% endblock %}

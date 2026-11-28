@@ -1,0 +1,157 @@
+{% extends "base.html" %}
+
+{% block title %}Central Admin Portal - Renault Group{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+
+    <!-- Header -->
+    <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+        <div>
+            <h1 class="text-2xl font-bold text-gray-900 flex items-center gap-2">
+                <i class="fa-solid fa-shield-halved text-renault-yellow"></i>
+                <span>Master Central Administration</span>
+            </h1>
+            <p class="text-sm text-gray-500 mt-1">Complete end-to-end visibility across all Renault testing track driving license requests.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+            <span class="text-xs font-mono font-bold text-gray-600 bg-gray-100 px-3 py-2 rounded-lg border border-gray-200">
+                <i class="fa-solid fa-user-shield text-red-600 mr-1"></i> admin@renault.com
+            </span>
+            <form action="{{ url_for('clear_test_data') }}" method="POST" onsubmit="return confirm('Remove test mock records (RN-TRK-0001 & 0002)? Real submissions will not be affected.');">
+                <button type="submit" class="px-3 py-2 bg-gray-100 hover:bg-red-50 text-gray-700 hover:text-red-700 border border-gray-300 rounded-lg text-xs font-bold transition flex items-center gap-1.5" title="Remove dummy test records">
+                    <i class="fa-solid fa-broom"></i> Clean Test Records
+                </button>
+            </form>
+            <a href="{{ url_for('email_outbox') }}" class="px-4 py-2 bg-yellow-400 hover:bg-yellow-500 text-black rounded-lg text-xs font-black transition flex items-center gap-2 border border-yellow-500 shadow-sm">
+                <i class="fa-solid fa-envelope-open-text"></i> Email Outbox Inspector
+            </a>
+        </div>
+    </div>
+
+    <!-- METRIC KPI CARDS -->
+    <div class="grid grid-cols-2 md:grid-cols-5 gap-4">
+        <div class="bg-white p-4 rounded-xl border border-gray-200 shadow-sm">
+            <span class="text-xs font-bold text-gray-400 uppercase tracking-wider block">Total Applications</span>
+            <span class="text-2xl font-black text-gray-900 mt-1 block">{{ total_apps }}</span>
+        </div>
+        <div class="bg-white p-4 rounded-xl border border-gray-200 shadow-sm">
+            <span class="text-xs font-bold text-yellow-600 uppercase tracking-wider block">Pending Approvals</span>
+            <span class="text-2xl font-black text-yellow-600 mt-1 block">{{ pending_approvals }}</span>
+        </div>
+        <div class="bg-white p-4 rounded-xl border border-gray-200 shadow-sm">
+            <span class="text-xs font-bold text-blue-600 uppercase tracking-wider block">Track Queue / LOT</span>
+            <span class="text-2xl font-black text-blue-600 mt-1 block">{{ track_queue }}</span>
+        </div>
+        <div class="bg-white p-4 rounded-xl border border-gray-200 shadow-sm">
+            <span class="text-xs font-bold text-green-600 uppercase tracking-wider block">Licenses Issued</span>
+            <span class="text-2xl font-black text-green-600 mt-1 block">{{ issued_licenses }}</span>
+        </div>
+        <div class="bg-white p-4 rounded-xl border border-gray-200 shadow-sm">
+            <span class="text-xs font-bold text-red-600 uppercase tracking-wider block">Rejected / Failed</span>
+            <span class="text-2xl font-black text-red-600 mt-1 block">{{ rejected_count }}</span>
+        </div>
+    </div>
+
+    <!-- SEARCH & FILTER BAR -->
+    <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-4">
+        <form action="{{ url_for('admin_dashboard') }}" method="GET" class="flex flex-col sm:flex-row gap-3">
+            <div class="relative flex-grow">
+                <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-gray-400">
+                    <i class="fa-solid fa-search"></i>
+                </span>
+                <input type="text" name="search" value="{{ search or '' }}" placeholder="Search by Candidate Name, RN Number, Email, or Application No..."
+                    class="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg text-xs focus:ring-2 focus:ring-yellow-400">
+            </div>
+            <select name="status" class="px-3 py-2 border border-gray-300 rounded-lg text-xs bg-white text-gray-700">
+                <option value="">All Statuses</option>
+                <option value="PENDING_GM" {% if status_filter == 'PENDING_GM' %}selected{% endif %}>Pending GM</option>
+                <option value="PENDING_VP" {% if status_filter == 'PENDING_VP' %}selected{% endif %}>Pending VP</option>
+                <option value="PENDING_L3" {% if status_filter == 'PENDING_L3' %}selected{% endif %}>Pending L3</option>
+                <option value="PENDING_L4" {% if status_filter == 'PENDING_L4' %}selected{% endif %}>Pending L4</option>
+                <option value="ALL_APPROVED_AWAITING_LOT" {% if status_filter == 'ALL_APPROVED_AWAITING_LOT' %}selected{% endif %}>Awaiting LOT</option>
+                <option value="LOT_ASSIGNED" {% if status_filter == 'LOT_ASSIGNED' %}selected{% endif %}>Track Scheduled</option>
+                <option value="TEST_ABSENT" {% if status_filter == 'TEST_ABSENT' %}selected{% endif %}>Absent / Rescheduled</option>
+                <option value="PENDING_PRINTING_L1" {% if status_filter == 'PENDING_PRINTING_L1' %}selected{% endif %}>Printing L1</option>
+                <option value="PENDING_PRINTING_L2" {% if status_filter == 'PENDING_PRINTING_L2' %}selected{% endif %}>Printing L2</option>
+                <option value="LICENSE_GENERATED" {% if status_filter == 'LICENSE_GENERATED' %}selected{% endif %}>License Generated</option>
+            </select>
+            <button type="submit" class="px-5 py-2 bg-yellow-400 hover:bg-yellow-500 text-black font-black rounded-lg text-xs transition border border-yellow-500 shadow-sm">
+                Filter
+            </button>
+            {% if search or status_filter %}
+                <a href="{{ url_for('admin_dashboard') }}" class="px-4 py-2 bg-gray-200 hover:bg-gray-300 text-gray-700 font-bold rounded-lg text-xs flex items-center justify-center">
+                    Reset
+                </a>
+            {% endif %}
+        </form>
+    </div>
+
+    <!-- MASTER APPLICATIONS TABLE -->
+    <div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+        <div class="px-6 py-4 border-b border-gray-200 flex items-center justify-between">
+            <h2 class="text-base font-bold text-gray-900">All Candidate Applications</h2>
+            <span class="text-xs text-gray-400">Total: {{ applications|length }} records</span>
+        </div>
+
+        <div class="overflow-x-auto">
+            <table class="min-w-full divide-y divide-gray-200 text-xs">
+                <thead class="bg-gray-50">
+                    <tr>
+                        <th class="px-4 py-3 text-left font-semibold text-gray-600">Candidate</th>
+                        <th class="px-4 py-3 text-left font-semibold text-gray-600">App No.</th>
+                        <th class="px-4 py-3 text-left font-semibold text-gray-600">RN & Blood</th>
+                        <th class="px-4 py-3 text-left font-semibold text-gray-600">Assigned GM / VP</th>
+                        <th class="px-4 py-3 text-left font-semibold text-gray-600">Status</th>
+                        <th class="px-4 py-3 text-left font-semibold text-gray-600">Current Stage</th>
+                        <th class="px-4 py-3 text-right font-semibold text-gray-600">Actions</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-gray-200">
+                    {% for app in applications %}
+                    <tr class="hover:bg-gray-50">
+                        <td class="px-4 py-3 flex items-center gap-3">
+                            <img src="{{ url_for('static', filename='uploads/' + app.photo_filename) }}" class="w-8 h-10 object-cover rounded border border-gray-300">
+                            <div>
+                                <span class="font-bold text-gray-900 block">{{ app.full_name }}</span>
+                                <span class="text-gray-400 text-[11px]">{{ app.email }}</span>
+                            </div>
+                        </td>
+                        <td class="px-4 py-3 font-mono text-gray-700 font-semibold">{{ app.app_number }}</td>
+                        <td class="px-4 py-3">
+                            <span class="text-gray-800 font-mono">{{ app.rn_number }}</span>
+                            <span class="ml-1 px-1.5 py-0.5 bg-red-100 text-red-700 font-bold rounded text-[10px]">{{ app.blood_group }}</span>
+                        </td>
+                        <td class="px-4 py-3 text-gray-600 space-y-0.5 text-[11px]">
+                            <div><span class="text-gray-400">GM:</span> {{ app.gm_email }}</div>
+                            <div><span class="text-gray-400">VP:</span> {{ app.vp_email }}</div>
+                        </td>
+                        <td class="px-4 py-3">
+                            <span class="px-2 py-0.5 rounded text-[11px] font-semibold
+                                {% if 'REJECTED' in app.status or 'FAILED' in app.status %} bg-red-100 text-red-800
+                                {% elif app.status == 'LICENSE_GENERATED' %} bg-green-100 text-green-800
+                                {% elif app.status == 'TEST_ABSENT' %} bg-orange-100 text-orange-800
+                                {% else %} bg-yellow-100 text-yellow-800 {% endif %}">
+                                {{ app.status }}
+                            </span>
+                        </td>
+                        <td class="px-4 py-3 font-bold text-gray-800">{{ app.current_stage }}</td>
+                        <td class="px-4 py-3 text-right space-x-2">
+                            <a href="{{ url_for('track', app_number=app.app_number) }}" class="text-blue-600 hover:underline">
+                                <i class="fa-solid fa-timeline"></i> Track
+                            </a>
+                            {% if app.status == 'LICENSE_GENERATED' %}
+                            <a href="{{ url_for('view_license', app_number=app.app_number) }}" class="text-green-600 hover:underline">
+                                <i class="fa-solid fa-id-card"></i> License
+                            </a>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+</div>
+{% endblock %}

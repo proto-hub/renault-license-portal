@@ -1,0 +1,242 @@
+{% extends "base.html" %}
+
+{% block title %}{{ role_title }} Dashboard - Renault Group{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+
+    <!-- Top Role Navigation Bar (The 6 Role Tabs) -->
+    <div class="bg-white rounded-2xl shadow-sm border border-gray-200 p-4 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+        <div>
+            <div class="flex items-center gap-2">
+                <a href="{{ url_for('approvals_portal') }}" class="text-xs text-gray-500 hover:text-black font-bold flex items-center gap-1">
+                    <i class="fa-solid fa-grid-2"></i> All Portals
+                </a>
+                <span class="text-gray-300">&bull;</span>
+                <span class="text-xs uppercase font-bold text-gray-500 tracking-wider">Active Authority:</span>
+            </div>
+            <h1 class="text-2xl font-black text-black flex items-center gap-2 mt-0.5">
+                <i class="fa-solid {{ role_icon }} text-amber-500"></i>
+                <span>{{ role_title }}</span>
+                <span class="px-2.5 py-0.5 rounded-lg text-xs font-black bg-yellow-400 text-black border border-yellow-500">
+                    {{ role_badge }}
+                </span>
+            </h1>
+        </div>
+
+        <!-- The 6 Role Tabs Pill Switcher -->
+        <div class="flex flex-wrap gap-1.5 text-xs font-bold">
+            <a href="{{ url_for('approvals_portal', role='GM') }}" 
+               class="px-3 py-2 rounded-xl transition flex items-center gap-1.5 border {% if role == 'GM' %} bg-yellow-400 text-black border-yellow-500 shadow-sm font-black {% else %} bg-gray-50 text-gray-700 border-gray-200 hover:bg-gray-100 {% endif %}">
+                <i class="fa-solid fa-user-tie"></i> 1. GM
+            </a>
+            <a href="{{ url_for('approvals_portal', role='VP') }}" 
+               class="px-3 py-2 rounded-xl transition flex items-center gap-1.5 border {% if role == 'VP' %} bg-yellow-400 text-black border-yellow-500 shadow-sm font-black {% else %} bg-gray-50 text-gray-700 border-gray-200 hover:bg-gray-100 {% endif %}">
+                <i class="fa-solid fa-briefcase"></i> 2. VP
+            </a>
+            <a href="{{ url_for('approvals_portal', role='L3') }}" 
+               class="px-3 py-2 rounded-xl transition flex items-center gap-1.5 border {% if role == 'L3' %} bg-yellow-400 text-black border-yellow-500 shadow-sm font-black {% else %} bg-gray-50 text-gray-700 border-gray-200 hover:bg-gray-100 {% endif %}">
+                <i class="fa-solid fa-shield-halved"></i> 3. L3 Safety
+            </a>
+            <a href="{{ url_for('approvals_portal', role='L4') }}" 
+               class="px-3 py-2 rounded-xl transition flex items-center gap-1.5 border {% if role == 'L4' %} bg-yellow-400 text-black border-yellow-500 shadow-sm font-black {% else %} bg-gray-50 text-gray-700 border-gray-200 hover:bg-gray-100 {% endif %}">
+                <i class="fa-solid fa-gears"></i> 4. L4 Ops
+            </a>
+            <a href="{{ url_for('approvals_portal', role='PRINTING_L1') }}" 
+               class="px-3 py-2 rounded-xl transition flex items-center gap-1.5 border {% if role == 'PRINTING_L1' %} bg-yellow-400 text-black border-yellow-500 shadow-sm font-black {% else %} bg-gray-50 text-gray-700 border-gray-200 hover:bg-gray-100 {% endif %}">
+                <i class="fa-solid fa-stamp"></i> 5. Print L1
+            </a>
+            <a href="{{ url_for('approvals_portal', role='PRINTING_L2') }}" 
+               class="px-3 py-2 rounded-xl transition flex items-center gap-1.5 border {% if role == 'PRINTING_L2' %} bg-yellow-400 text-black border-yellow-500 shadow-sm font-black {% else %} bg-gray-50 text-gray-700 border-gray-200 hover:bg-gray-100 {% endif %}">
+                <i class="fa-solid fa-id-card"></i> 6. Print L2
+            </a>
+        </div>
+    </div>
+
+    <!-- Active User & Filter Status Banner -->
+    <div class="bg-gray-50 rounded-2xl border border-gray-200 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+        <div class="flex items-center gap-2">
+            <span class="text-gray-500 font-semibold">Logged In Approver:</span>
+            <code class="font-bold text-black bg-white px-2.5 py-1 rounded-lg border border-gray-200 text-xs">{{ user_email }}</code>
+            <span class="px-2 py-0.5 rounded-full bg-green-100 text-green-800 text-[10px] font-bold">Authenticated</span>
+        </div>
+        <div class="text-xs text-gray-500 font-medium">
+            <i class="fa-solid fa-circle-check text-green-600 mr-1"></i> Active Session
+        </div>
+    </div>
+
+    <!-- SECTION 1: PENDING SIGN-OFFS FOR THIS ROLE -->
+    <div class="space-y-4">
+        <div class="flex items-center justify-between">
+            <h2 class="text-base font-black text-black flex items-center gap-2">
+                <span class="w-3 h-3 rounded-full {% if pending %}bg-yellow-400 animate-pulse{% else %}bg-green-500{% endif %}"></span>
+                <span>Applications Awaiting Your {{ role_badge }} Sign-Off</span>
+                <span class="px-2.5 py-0.5 rounded-full bg-yellow-100 text-black text-xs font-black border border-yellow-300">
+                    {{ pending|length }} Pending
+                </span>
+            </h2>
+            <span class="text-xs text-gray-400">Decisions update next stage in real-time</span>
+        </div>
+
+        {% if pending %}
+            <div class="grid grid-cols-1 gap-6">
+                {% for app in pending %}
+                <div class="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden hover:border-yellow-400 transition">
+                    <!-- Banner -->
+                    <div class="bg-gray-50 px-6 py-3 border-b border-gray-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+                        <div class="flex items-center gap-2">
+                            <span class="font-bold text-gray-500">Application Reference:</span>
+                            <code class="font-mono text-black font-black text-sm">{{ app.app_number }}</code>
+                        </div>
+                        <span class="text-gray-500">Submitted on {{ app.created_at }}</span>
+                    </div>
+
+                    <!-- Details & Action Body -->
+                    <div class="p-6 grid grid-cols-1 md:grid-cols-4 gap-6 items-center">
+                        <!-- Photo -->
+                        <div class="flex flex-col items-center justify-center p-3 bg-gray-50 rounded-xl border border-gray-200">
+                            <img src="{{ url_for('static', filename='uploads/' + app.photo_filename) }}" 
+                                 alt="Candidate Photo" 
+                                 class="w-24 h-30 object-cover rounded-lg border border-gray-300 shadow-sm">
+                            <span class="text-xs font-mono font-bold text-black mt-2">{{ app.rn_number }}</span>
+                        </div>
+
+                        <!-- Info -->
+                        <div class="md:col-span-2 space-y-3 text-xs">
+                            <div>
+                                <h3 class="text-lg font-black text-black">{{ app.full_name }}</h3>
+                                <p class="text-gray-600 font-medium">{{ app.email }} &bull; {{ app.contact_number }}</p>
+                            </div>
+
+                            <div class="grid grid-cols-2 gap-2 text-gray-700 bg-gray-50 p-3 rounded-xl border border-gray-100">
+                                <div>
+                                    <span class="text-gray-500 block text-[11px]">Blood Group:</span>
+                                    <strong class="text-red-600 font-bold">{{ app.blood_group }}</strong>
+                                </div>
+                                <div>
+                                    <span class="text-gray-500 block text-[11px]">State Driving License:</span>
+                                    <strong class="font-mono text-black">{{ app.state_dl_number }}</strong>
+                                </div>
+                                <div>
+                                    <span class="text-gray-500 block text-[11px]">Assigned GM:</span>
+                                    <span class="font-mono text-gray-800">{{ app.gm_email }}</span>
+                                </div>
+                                <div>
+                                    <span class="text-gray-500 block text-[11px]">Assigned VP:</span>
+                                    <span class="font-mono text-gray-800">{{ app.vp_email }}</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Action Decision Form -->
+                        <div class="space-y-3 bg-gray-50 p-4 rounded-xl border border-gray-200">
+                            <span class="block text-xs font-bold text-black uppercase tracking-wider">Your Decision:</span>
+                            
+                            <!-- APPROVE -->
+                            <form action="{{ url_for('approver_action') }}" method="POST" class="space-y-2">
+                                <input type="hidden" name="application_id" value="{{ app.id }}">
+                                <input type="hidden" name="stage" value="{{ role }}">
+                                <input type="hidden" name="actor_email" value="{{ user_email }}">
+                                <input type="hidden" name="action" value="APPROVE">
+
+                                <input type="text" name="remarks" placeholder="Optional approval remarks..." 
+                                       class="w-full px-3 py-1.5 border border-gray-300 rounded-lg text-xs bg-white text-black font-medium">
+
+                                <button type="submit" 
+                                        class="w-full py-2.5 bg-green-600 hover:bg-green-700 text-white font-bold rounded-lg transition flex items-center justify-center gap-1.5 shadow-sm text-xs">
+                                    <i class="fa-solid fa-check"></i>
+                                    <span>Approve & Forward</span>
+                                </button>
+                            </form>
+
+                            <!-- REJECT -->
+                            <form action="{{ url_for('approver_action') }}" method="POST" onsubmit="return confirm('Are you sure you want to REJECT this application?');">
+                                <input type="hidden" name="application_id" value="{{ app.id }}">
+                                <input type="hidden" name="stage" value="{{ role }}">
+                                <input type="hidden" name="actor_email" value="{{ user_email }}">
+                                <input type="hidden" name="action" value="REJECT">
+
+                                <button type="submit" 
+                                        class="w-full py-2 bg-white hover:bg-red-50 text-red-600 font-bold border border-red-300 rounded-lg transition flex items-center justify-center gap-1.5 text-xs">
+                                    <i class="fa-solid fa-xmark"></i>
+                                    <span>Reject Application</span>
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="bg-white rounded-2xl shadow-sm border border-gray-200 p-8 text-center space-y-3">
+                <div class="w-12 h-12 bg-green-50 text-green-600 rounded-full flex items-center justify-center mx-auto text-xl border border-green-200">
+                    <i class="fa-solid fa-circle-check"></i>
+                </div>
+                <h3 class="text-base font-bold text-black">No Pending Requests for {{ role_badge }}</h3>
+                <p class="text-xs text-gray-500 max-w-md mx-auto">
+                    You currently have 0 driving license applications awaiting your decision under this role.
+                </p>
+            </div>
+        {% endif %}
+    </div>
+
+    <!-- SECTION 2: PROCESSED APPLICATIONS HISTORY UNDER THIS ROLE -->
+    <div class="bg-white rounded-2xl shadow-sm border border-gray-200 p-6 space-y-4">
+        <div class="flex items-center justify-between">
+            <h3 class="text-base font-black text-black flex items-center gap-2">
+                <i class="fa-solid fa-clock-rotate-left text-gray-600"></i>
+                <span>Past Applications Processed under {{ role_badge }}</span>
+                <span class="px-2 py-0.5 bg-gray-100 text-gray-700 text-xs font-bold rounded-full">{{ history|length }}</span>
+            </h3>
+            <span class="text-xs text-gray-400">Applications completed or at next stages</span>
+        </div>
+
+        {% if history %}
+            <div class="overflow-x-auto">
+                <table class="min-w-full divide-y divide-gray-200 text-xs">
+                    <thead class="bg-gray-50">
+                        <tr>
+                            <th class="px-4 py-3 text-left font-bold text-gray-700">App No.</th>
+                            <th class="px-4 py-3 text-left font-bold text-gray-700">Applicant</th>
+                            <th class="px-4 py-3 text-left font-bold text-gray-700">RN Number</th>
+                            <th class="px-4 py-3 text-left font-bold text-gray-700">Current Status</th>
+                            <th class="px-4 py-3 text-left font-bold text-gray-700">License ID</th>
+                            <th class="px-4 py-3 text-right font-bold text-gray-700">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-gray-200">
+                        {% for h in history %}
+                        <tr class="hover:bg-gray-50">
+                            <td class="px-4 py-3 font-mono font-bold text-black">{{ h.app_number }}</td>
+                            <td class="px-4 py-3">
+                                <span class="font-bold text-black block">{{ h.full_name }}</span>
+                                <span class="text-gray-500 text-[11px]">{{ h.email }}</span>
+                            </td>
+                            <td class="px-4 py-3 font-mono text-gray-700">{{ h.rn_number }}</td>
+                            <td class="px-4 py-3">
+                                <span class="px-2.5 py-1 rounded-full text-[11px] font-bold border
+                                    {% if 'REJECTED' in h.status or 'FAILED' in h.status %} bg-red-50 text-red-700 border-red-200
+                                    {% elif h.status == 'LICENSE_GENERATED' %} bg-green-50 text-green-700 border-green-200
+                                    {% else %} bg-yellow-50 text-yellow-800 border-yellow-300 {% endif %}">
+                                    {{ h.status.replace('_', ' ') }}
+                                </span>
+                            </td>
+                            <td class="px-4 py-3 font-mono font-bold text-black">{{ h.license_number or '-' }}</td>
+                            <td class="px-4 py-3 text-right">
+                                <a href="{{ url_for('apply', tab='track', app_number=h.app_number) }}" 
+                                   class="text-blue-600 hover:underline font-bold">
+                                    View Progression &rarr;
+                                </a>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <p class="text-xs text-gray-400 py-3 text-center">No past records under this role yet.</p>
+        {% endif %}
+    </div>
+
+</div>
+{% endblock %}

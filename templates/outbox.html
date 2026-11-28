@@ -1,0 +1,127 @@
+{% extends "base.html" %}
+
+{% block title %}Email Outbox Inspector - Renault Group{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+
+    <!-- Header -->
+    <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+        <div>
+            <h1 class="text-2xl font-bold text-gray-900 flex items-center gap-2">
+                <i class="fa-solid fa-envelope-open-text text-renault-yellow"></i>
+                <span>Email Outbox & Communications Inspector</span>
+            </h1>
+            <p class="text-sm text-gray-500 mt-1">Live audit log of all system emails triggered across the workflow.</p>
+        </div>
+        <div class="flex items-center gap-2 text-xs">
+            <a href="{{ url_for('admin_dashboard') }}" class="px-3 py-1.5 bg-gray-100 hover:bg-gray-200 text-black border border-gray-300 font-bold rounded-lg transition flex items-center gap-1">
+                <i class="fa-solid fa-arrow-left"></i> Admin Console
+            </a>
+            <span class="text-gray-500">Provider:</span>
+            <span class="px-3 py-1 bg-yellow-100 text-black border border-yellow-400 font-bold uppercase rounded-lg font-mono">{{ email_provider }}</span>
+        </div>
+    </div>
+
+    <!-- How to Configure SMTP Guide Alert -->
+    <div class="bg-blue-50 border-l-4 border-blue-500 p-4 rounded-r-lg text-xs text-blue-900 space-y-1">
+        <strong class="font-bold flex items-center gap-1.5 text-sm">
+            <i class="fa-solid fa-circle-info text-blue-500"></i> SMTP Live Dispatch & Mock Mode:
+        </strong>
+        <p>
+            When live SMTP credentials are configured (in <code class="bg-blue-100 px-1 py-0.5 rounded font-mono">config.py</code> or <code class="bg-blue-100 px-1 py-0.5 rounded font-mono">.env</code>), real emails are sent via Gmail/Outlook.
+            When testing without credentials, the system automatically runs in <strong>Safe Mock Mode</strong>, logging every email here. You can click <strong>"Inspect Email"</strong> on any row to preview the full HTML email, test approval buttons, and verify links.
+        </p>
+    </div>
+
+    <!-- Email Logs Table -->
+    <div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+        <div class="px-6 py-4 border-b border-gray-200 flex items-center justify-between">
+            <h2 class="text-base font-bold text-gray-900">Triggered Messages (Latest 100)</h2>
+            <span class="text-xs text-gray-400">Total: {{ logs|length }} emails</span>
+        </div>
+
+        {% if logs %}
+            <div class="overflow-x-auto">
+                <table class="min-w-full divide-y divide-gray-200 text-xs">
+                    <thead class="bg-gray-50">
+                        <tr>
+                            <th class="px-4 py-2.5 text-left font-semibold text-gray-600">Timestamp</th>
+                            <th class="px-4 py-2.5 text-left font-semibold text-gray-600">Recipient</th>
+                            <th class="px-4 py-2.5 text-left font-semibold text-gray-600">Subject</th>
+                            <th class="px-4 py-2.5 text-left font-semibold text-gray-600">Delivery Status</th>
+                            <th class="px-4 py-2.5 text-right font-semibold text-gray-600">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-gray-200">
+                        {% for log in logs %}
+                        <tr class="hover:bg-gray-50">
+                            <td class="px-4 py-2.5 text-gray-500 whitespace-nowrap">{{ log.created_at }}</td>
+                            <td class="px-4 py-2.5 font-bold font-mono text-gray-800">{{ log.recipient }}</td>
+                            <td class="px-4 py-2.5 text-gray-700 font-medium">{{ log.subject }}</td>
+                            <td class="px-4 py-2.5">
+                                <span class="px-2 py-0.5 rounded text-[11px] font-semibold
+                                    {% if log.status == 'SENT' %} bg-green-100 text-green-800
+                                    {% elif log.status == 'MOCK_DISPATCHED' %} bg-yellow-100 text-yellow-800
+                                    {% else %} bg-red-100 text-red-800 {% endif %}">
+                                    {{ log.status }}
+                                </span>
+                            </td>
+                            <td class="px-4 py-2.5 text-right space-x-2">
+                                <button onclick="openEmailPreview({{ log.id }})" 
+                                        class="px-3 py-1 bg-yellow-400 hover:bg-yellow-500 text-black border border-yellow-500 rounded font-black transition text-xs shadow-sm">
+                                    Inspect Email
+                                </button>
+                                <!-- Hidden Body Storage -->
+                                <div id="email-body-{{ log.id }}" class="hidden">{{ log.body_html|safe }}</div>
+                                <div id="email-subj-{{ log.id }}" class="hidden">{{ log.subject }}</div>
+                                <div id="email-to-{{ log.id }}" class="hidden">{{ log.recipient }}</div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <div class="p-8 text-center text-gray-500 text-xs font-medium">
+                No emails triggered yet. Submit an application to see emails recorded here.
+            </div>
+        {% endif %}
+    </div>
+
+</div>
+
+<!-- EMAIL PREVIEW MODAL -->
+<div id="emailPreviewModal" class="hidden fixed inset-0 bg-black bg-opacity-40 z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-xl shadow-2xl max-w-2xl w-full max-h-[85vh] flex flex-col overflow-hidden border-2 border-renault-yellow">
+        <div class="bg-white px-6 py-4 text-black flex items-center justify-between border-b-2 border-renault-yellow flex-shrink-0">
+            <div>
+                <span class="text-[11px] text-amber-600 font-mono font-bold uppercase block" id="modalRecipient"></span>
+                <h3 class="font-black text-sm text-black" id="modalSubject"></h3>
+            </div>
+            <button onclick="document.getElementById('emailPreviewModal').classList.add('hidden')" class="text-gray-400 hover:text-black">
+                <i class="fa-solid fa-xmark text-lg"></i>
+            </button>
+        </div>
+        <div class="p-4 overflow-y-auto flex-grow bg-white">
+            <div id="modalBody" class="bg-white p-4 rounded border border-gray-200"></div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    function openEmailPreview(logId) {
+        const body = document.getElementById(`email-body-${logId}`).innerHTML;
+        const subj = document.getElementById(`email-subj-${logId}`).innerText;
+        const to = document.getElementById(`email-to-${logId}`).innerText;
+
+        document.getElementById('modalRecipient').innerText = `TO: ${to}`;
+        document.getElementById('modalSubject').innerText = subj;
+        document.getElementById('modalBody').innerHTML = body;
+
+        document.getElementById('emailPreviewModal').classList.remove('hidden');
+    }
+</script>
+{% endblock %}

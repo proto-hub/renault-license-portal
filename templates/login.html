@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+
+{% block title %}Role Switcher - Renault Group{% endblock %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto space-y-6">
+
+    <div class="text-center py-4">
+        <h1 class="text-3xl font-black text-gray-900 tracking-tight">Renault Testing Track Portal</h1>
+        <p class="text-sm text-gray-500 mt-2">Select your role to access the corresponding approval or operational dashboard:</p>
+    </div>
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6">
+
+        <!-- Applicant Card -->
+        <a href="{{ url_for('apply') }}" class="bg-white p-6 rounded-xl border border-gray-200 shadow-sm hover:shadow-md hover:border-yellow-400 transition flex flex-col justify-between group">
+            <div>
+                <div class="w-12 h-12 rounded-lg bg-yellow-100 text-yellow-800 flex items-center justify-center text-xl mb-4 group-hover:bg-yellow-400 group-hover:text-black transition">
+                    <i class="fa-solid fa-file-pen"></i>
+                </div>
+                <h3 class="font-black text-black text-base">Candidate / Applicant</h3>
+                <p class="text-xs text-gray-600 mt-1">Submit new driving license application with photo and personal details.</p>
+            </div>
+            <span class="mt-4 text-xs font-bold text-black flex items-center gap-1 group-hover:text-amber-600">
+                Go to Form <i class="fa-solid fa-arrow-right"></i>
+            </span>
+        </a>
+
+        <!-- Department Approvals Unified Portal Card -->
+        <a href="{{ url_for('approvals_portal') }}" class="bg-white p-6 rounded-xl border border-gray-200 shadow-sm hover:shadow-md hover:border-yellow-400 transition flex flex-col justify-between group">
+            <div>
+                <div class="w-12 h-12 rounded-lg bg-green-100 text-green-700 flex items-center justify-center text-xl mb-4 group-hover:bg-green-500 group-hover:text-white transition">
+                    <i class="fa-solid fa-user-check"></i>
+                </div>
+                <h3 class="font-black text-black text-base">Department Approvals</h3>
+                <p class="text-xs text-gray-600 mt-1">Single sign-in for GM, VP, L3 Safety, L4 Ops, and Printing Authorities (L1/L2) with email OTP authentication.</p>
+            </div>
+            <span class="mt-4 text-xs font-bold text-black flex items-center gap-1 group-hover:text-amber-600">
+                Open Approvals Portal <i class="fa-solid fa-arrow-right"></i>
+            </span>
+        </a>
+
+        <!-- VP Approval Card -->
+        <a href="{{ url_for('portal_vp') }}" class="bg-white p-6 rounded-xl border border-gray-200 shadow-sm hover:shadow-md hover:border-yellow-400 transition flex flex-col justify-between group">
+            <div>
+                <div class="w-12 h-12 rounded-lg bg-blue-100 text-blue-700 flex items-center justify-center text-xl mb-4 group-hover:bg-blue-500 group-hover:text-white transition">
+                    <i class="fa-solid fa-briefcase"></i>
+                </div>
+                <h3 class="font-black text-black text-base">Vice President (VP)</h3>
+                <p class="text-xs text-gray-600 mt-1">Review GM-approved requests and authorize escalation to Level 3.</p>
+            </div>
+            <span class="mt-4 text-xs font-bold text-black flex items-center gap-1 group-hover:text-amber-600">
+                Open VP Portal <i class="fa-solid fa-arrow-right"></i>
+            </span>
+        </a>
+
+        <!-- Invigilator Card -->
+        <a href="{{ url_for('invigilator_dashboard') }}" class="bg-white p-6 rounded-xl border border-gray-200 shadow-sm hover:shadow-md hover:border-yellow-400 transition flex flex-col justify-between group">
+            <div>
+                <div class="w-12 h-12 rounded-lg bg-yellow-100 text-yellow-800 flex items-center justify-center text-xl mb-4 group-hover:bg-yellow-400 group-hover:text-black transition">
+                    <i class="fa-solid fa-flag-checkered"></i>
+                </div>
+                <h3 class="font-black text-black text-base">Test Track Invigilator</h3>
+                <p class="text-xs text-gray-600 mt-1">Assign LOT batches, mark Pass/Fail/Absent results, and auto-reschedule.</p>
+            </div>
+            <span class="mt-4 text-xs font-bold text-black flex items-center gap-1 group-hover:text-amber-600">
+                Open Track Portal <i class="fa-solid fa-arrow-right"></i>
+            </span>
+        </a>
+
+        <!-- Printing Approvers Card -->
+        <a href="{{ url_for('portal_printing_l1') }}" class="bg-white p-6 rounded-xl border border-gray-200 shadow-sm hover:shadow-md hover:border-yellow-400 transition flex flex-col justify-between group">
+            <div>
+                <div class="w-12 h-12 rounded-lg bg-purple-100 text-purple-700 flex items-center justify-center text-xl mb-4 group-hover:bg-purple-500 group-hover:text-white transition">
+                    <i class="fa-solid fa-stamp"></i>
+                </div>
+                <h3 class="font-black text-black text-base">Printing Authorities (L1 & L2)</h3>
+                <p class="text-xs text-gray-600 mt-1">Sign off on license card generation for passed test track candidates.</p>
+            </div>
+            <span class="mt-4 text-xs font-bold text-black flex items-center gap-1 group-hover:text-amber-600">
+                Open Printing Sign-Off <i class="fa-solid fa-arrow-right"></i>
+            </span>
+        </a>
+
+        <!-- Central Admin Card -->
+        <a href="{{ url_for('admin_dashboard') }}" class="bg-white p-6 rounded-xl border border-gray-200 shadow-sm hover:shadow-md hover:border-yellow-400 transition flex flex-col justify-between group">
+            <div>
+                <div class="w-12 h-12 rounded-lg bg-red-100 text-red-700 flex items-center justify-center text-xl mb-4 group-hover:bg-red-500 group-hover:text-white transition">
+                    <i class="fa-solid fa-shield-halved"></i>
+                </div>
+                <h3 class="font-black text-black text-base">Central Administrator</h3>
+                <p class="text-xs text-gray-600 mt-1">Master dashboard, complete application tracking, and email outbox logs.</p>
+            </div>
+            <span class="mt-4 text-xs font-bold text-black flex items-center gap-1 group-hover:text-amber-600">
+                Open Admin Console <i class="fa-solid fa-arrow-right"></i>
+            </span>
+        </a>
+
+    </div>
+
+</div>
+{% endblock %}

@@ -1,0 +1,174 @@
+{% extends "base.html" %}
+
+{% block title %}Department Approvals - Renault Group{% endblock %}
+
+{% block content %}
+<div class="max-w-6xl mx-auto space-y-8 py-4">
+
+    <!-- Header Section -->
+    <div class="text-center space-y-2">
+        <h1 class="text-3xl font-black text-black tracking-tight">Renault Testing Track Portal</h1>
+        <p class="text-sm text-gray-600 max-w-xl mx-auto">
+            Select your department approval authority to sign in and review pending driving license requests:
+        </p>
+    </div>
+
+    <!-- 6 Role Cards Grid -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6">
+
+        <!-- 1. General Manager (GM) Card -->
+        <a href="{{ url_for('approvals_portal', role='GM') }}" 
+           class="bg-white p-7 rounded-2xl border border-gray-200 shadow-sm hover:shadow-md hover:border-yellow-400 transition flex flex-col justify-between group">
+            <div>
+                <div class="w-14 h-14 rounded-2xl bg-yellow-50 text-amber-500 flex items-center justify-center text-2xl mb-4 group-hover:bg-yellow-400 group-hover:text-black transition border border-yellow-200">
+                    <i class="fa-solid fa-user-tie"></i>
+                </div>
+                <div class="flex items-center gap-2">
+                    <span class="text-[11px] font-bold text-gray-400 uppercase tracking-wider">Level 1 Sign-Off</span>
+                </div>
+                <h3 class="font-black text-black text-lg mt-0.5">General Manager (GM)</h3>
+                <p class="text-xs text-gray-600 mt-2 leading-relaxed">
+                    Review and authorize initial driving license requests for employees mapped under your division.
+                </p>
+            </div>
+            <div class="mt-6 pt-4 border-t border-gray-100 flex items-center justify-between">
+                <span class="text-xs font-bold text-black flex items-center gap-1.5 group-hover:text-amber-600">
+                    <span>Open GM Portal</span>
+                    <i class="fa-solid fa-arrow-right"></i>
+                </span>
+                <span class="px-2 py-0.5 bg-gray-100 text-gray-600 rounded text-[10px] font-bold">Dynamic</span>
+            </div>
+        </a>
+
+        <!-- 2. Vice President (VP) Card -->
+        <a href="{{ url_for('approvals_portal', role='VP') }}" 
+           class="bg-white p-7 rounded-2xl border border-gray-200 shadow-sm hover:shadow-md hover:border-yellow-400 transition flex flex-col justify-between group">
+            <div>
+                <div class="w-14 h-14 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center text-2xl mb-4 group-hover:bg-yellow-400 group-hover:text-black transition border border-blue-200">
+                    <i class="fa-solid fa-briefcase"></i>
+                </div>
+                <div class="flex items-center gap-2">
+                    <span class="text-[11px] font-bold text-gray-400 uppercase tracking-wider">Level 2 Sign-Off</span>
+                </div>
+                <h3 class="font-black text-black text-lg mt-0.5">Vice President (VP)</h3>
+                <p class="text-xs text-gray-600 mt-2 leading-relaxed">
+                    Review GM-cleared applications and grant second-level departmental approval for track testing.
+                </p>
+            </div>
+            <div class="mt-6 pt-4 border-t border-gray-100 flex items-center justify-between">
+                <span class="text-xs font-bold text-black flex items-center gap-1.5 group-hover:text-amber-600">
+                    <span>Open VP Portal</span>
+                    <i class="fa-solid fa-arrow-right"></i>
+                </span>
+                <span class="px-2 py-0.5 bg-gray-100 text-gray-600 rounded text-[10px] font-bold">Dynamic</span>
+            </div>
+        </a>
+
+        <!-- 3. Level 3 (L3) Safety Authority Card -->
+        <a href="{{ url_for('approvals_portal', role='L3') }}" 
+           class="bg-white p-7 rounded-2xl border border-gray-200 shadow-sm hover:shadow-md hover:border-yellow-400 transition flex flex-col justify-between group">
+            <div>
+                <div class="w-14 h-14 rounded-2xl bg-purple-50 text-purple-600 flex items-center justify-center text-2xl mb-4 group-hover:bg-yellow-400 group-hover:text-black transition border border-purple-200">
+                    <i class="fa-solid fa-shield-halved"></i>
+                </div>
+                <div class="flex items-center gap-2">
+                    <span class="text-[11px] font-bold text-purple-700 uppercase tracking-wider">Level 3 Sign-Off</span>
+                    <span class="px-2 py-0.5 bg-purple-100 text-purple-800 rounded-full text-[10px] font-bold">Fixed</span>
+                </div>
+                <h3 class="font-black text-black text-lg mt-0.5">L3 Safety Authority</h3>
+                <p class="text-xs text-gray-600 mt-2 leading-relaxed">
+                    Plant safety certification & validation of candidate eligibility for testing track vehicles.
+                </p>
+                <div class="mt-2 text-[11px] text-gray-500 font-mono">
+                    Official: <strong class="text-black">vishwamurugan24@gmail.com</strong>
+                </div>
+            </div>
+            <div class="mt-6 pt-4 border-t border-gray-100 flex items-center justify-between">
+                <span class="text-xs font-bold text-black flex items-center gap-1.5 group-hover:text-amber-600">
+                    <span>Open L3 Safety Portal</span>
+                    <i class="fa-solid fa-arrow-right"></i>
+                </span>
+                <span class="px-2 py-0.5 bg-green-100 text-green-800 rounded text-[10px] font-bold">Constant</span>
+            </div>
+        </a>
+
+        <!-- 4. Level 4 (L4) Operations Authority Card -->
+        <a href="{{ url_for('approvals_portal', role='L4') }}" 
+           class="bg-white p-7 rounded-2xl border border-gray-200 shadow-sm hover:shadow-md hover:border-yellow-400 transition flex flex-col justify-between group">
+            <div>
+                <div class="w-14 h-14 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center text-2xl mb-4 group-hover:bg-yellow-400 group-hover:text-black transition border border-indigo-200">
+                    <i class="fa-solid fa-gears"></i>
+                </div>
+                <div class="flex items-center gap-2">
+                    <span class="text-[11px] font-bold text-indigo-700 uppercase tracking-wider">Level 4 Sign-Off</span>
+                    <span class="px-2 py-0.5 bg-indigo-100 text-indigo-800 rounded-full text-[10px] font-bold">Fixed</span>
+                </div>
+                <h3 class="font-black text-black text-lg mt-0.5">L4 Operations Authority</h3>
+                <p class="text-xs text-gray-600 mt-2 leading-relaxed">
+                    Plant operations authorization forwarding fully certified candidates to Test Track LOT scheduling.
+                </p>
+                <div class="mt-2 text-[11px] text-gray-500 font-mono">
+                    Official: <strong class="text-black">vijaykrish0071@gmail.com</strong>
+                </div>
+            </div>
+            <div class="mt-6 pt-4 border-t border-gray-100 flex items-center justify-between">
+                <span class="text-xs font-bold text-black flex items-center gap-1.5 group-hover:text-amber-600">
+                    <span>Open L4 Operations Portal</span>
+                    <i class="fa-solid fa-arrow-right"></i>
+                </span>
+                <span class="px-2 py-0.5 bg-green-100 text-green-800 rounded text-[10px] font-bold">Constant</span>
+            </div>
+        </a>
+
+        <!-- 5. Printing Approval (Level 1) Card -->
+        <a href="{{ url_for('approvals_portal', role='PRINTING_L1') }}" 
+           class="bg-white p-7 rounded-2xl border border-gray-200 shadow-sm hover:shadow-md hover:border-yellow-400 transition flex flex-col justify-between group">
+            <div>
+                <div class="w-14 h-14 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center text-2xl mb-4 group-hover:bg-yellow-400 group-hover:text-black transition border border-amber-200">
+                    <i class="fa-solid fa-stamp"></i>
+                </div>
+                <div class="flex items-center gap-2">
+                    <span class="text-[11px] font-bold text-amber-700 uppercase tracking-wider">Post-Test Sign-Off</span>
+                </div>
+                <h3 class="font-black text-black text-lg mt-0.5">Printing Approval (L1)</h3>
+                <p class="text-xs text-gray-600 mt-2 leading-relaxed">
+                    Review candidates who have cleared the proving grounds driving test and authorize license printing.
+                </p>
+            </div>
+            <div class="mt-6 pt-4 border-t border-gray-100 flex items-center justify-between">
+                <span class="text-xs font-bold text-black flex items-center gap-1.5 group-hover:text-amber-600">
+                    <span>Open Printing L1 Portal</span>
+                    <i class="fa-solid fa-arrow-right"></i>
+                </span>
+                <span class="px-2 py-0.5 bg-gray-100 text-gray-600 rounded text-[10px] font-bold">Dynamic</span>
+            </div>
+        </a>
+
+        <!-- 6. Final Printing Sign-Off & Generation (Level 2) Card -->
+        <a href="{{ url_for('approvals_portal', role='PRINTING_L2') }}" 
+           class="bg-white p-7 rounded-2xl border border-gray-200 shadow-sm hover:shadow-md hover:border-yellow-400 transition flex flex-col justify-between group">
+            <div>
+                <div class="w-14 h-14 rounded-2xl bg-green-50 text-green-600 flex items-center justify-center text-2xl mb-4 group-hover:bg-yellow-400 group-hover:text-black transition border border-green-200">
+                    <i class="fa-solid fa-id-card"></i>
+                </div>
+                <div class="flex items-center gap-2">
+                    <span class="text-[11px] font-bold text-green-700 uppercase tracking-wider">Final Issuance</span>
+                </div>
+                <h3 class="font-black text-black text-lg mt-0.5">Final Sign-Off & Issuance (L2)</h3>
+                <p class="text-xs text-gray-600 mt-2 leading-relaxed">
+                    Final executive printing sign-off generating the digital license badge card and PDF certificate.
+                </p>
+            </div>
+            <div class="mt-6 pt-4 border-t border-gray-100 flex items-center justify-between">
+                <span class="text-xs font-bold text-black flex items-center gap-1.5 group-hover:text-amber-600">
+                    <span>Open Printing L2 Portal</span>
+                    <i class="fa-solid fa-arrow-right"></i>
+                </span>
+                <span class="px-2 py-0.5 bg-gray-100 text-gray-600 rounded text-[10px] font-bold">Dynamic</span>
+            </div>
+        </a>
+
+    </div>
+
+</div>
+{% endblock %}

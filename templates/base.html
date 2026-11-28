@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Renault Group - Plant Testing Track Driving License{% endblock %}</title>
+    <link rel="icon" type="image/png" href="{{ url_for('static', filename='img/renault_emblem_black.png') }}">
+    
+    <!-- Google Fonts as corporate fallback for NouvelR style -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Readex+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['NouvelR', 'Plus Jakarta Sans', 'Readex Pro', 'Segoe UI', 'Helvetica', 'Arial', 'sans-serif'],
+                        heading: ['NouvelR', 'Readex Pro', 'Segoe UI', 'sans-serif'],
+                    },
+                    colors: {
+                        renault: {
+                            yellow: '#FFCC00',
+                            black: '#000000',
+                            dark: '#111111',
+                            light: '#FFFFFF',
+                            border: '#E5E7EB'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        @font-face {
+            font-family: 'NouvelR';
+            src: local('NouvelR'), local('Nouvel R'), local('Renault NouvelR');
+            font-display: swap;
+        }
+        body {
+            font-family: 'NouvelR', 'Plus Jakarta Sans', 'Readex Pro', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background-color: #FFFFFF;
+            color: #000000;
+        }
+        .yellow-accent-bar {
+            height: 4px;
+            background: #FFCC00;
+        }
+    </style>
+    {% block head %}{% endblock %}
+</head>
+<body class="bg-white text-black min-h-screen flex flex-col font-sans">
+    
+    <!-- Clean White Brand Header -->
+    <header class="bg-white border-b border-gray-200 sticky top-0 z-40 shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-20">
+                <!-- Brand Logo / Title -->
+                <div class="flex items-center space-x-4">
+                    <!-- Official Black Renault Emblem -->
+                    <a href="{{ url_for('apply') }}" class="flex-shrink-0 flex items-center">
+                        <img src="{{ url_for('static', filename='img/renault_emblem_black.png') }}" 
+                             alt="Renault Logo" 
+                             class="h-12 w-auto object-contain hover:opacity-85 transition">
+                    </a>
+                    <div>
+                        <a href="{{ url_for('apply') }}" class="text-2xl font-black tracking-wider text-black hover:text-gray-800 transition">
+                            RENAULT GROUP
+                        </a>
+                        <span class="hidden md:inline-block text-xs uppercase tracking-widest text-gray-700 ml-2 border-l border-gray-300 pl-2 font-semibold">
+                            Testing Track Driving License Portal
+                        </span>
+                    </div>
+                </div>
+
+                <!-- Clean 4-Portal Navigation Bar -->
+                <nav class="flex items-center space-x-1 sm:space-x-3 text-sm font-bold text-black">
+                    <!-- Page 1: Applicant Portal (Apply + Track in 1 page) -->
+                    <a href="{{ url_for('apply') }}" class="px-3.5 py-2 rounded-lg hover:bg-gray-100 text-black transition flex items-center gap-1.5 border {% if request.path in ['/', '/apply', '/track'] %}bg-gray-100 border-gray-300{% else %}border-transparent{% endif %}">
+                        <i class="fa-solid fa-id-card text-amber-500"></i>
+                        <span>Applicant Portal</span>
+                    </a>
+
+                    <!-- Page 2: Department Approvals (Secure Login & Multi-Role View) -->
+                    <a href="{{ url_for('approvals_portal') }}" class="px-3.5 py-2 rounded-lg hover:bg-gray-100 text-black transition flex items-center gap-1.5 border {% if '/approv' in request.path or '/portal/' in request.path %}bg-gray-100 border-gray-300{% else %}border-transparent{% endif %}">
+                        <i class="fa-solid fa-user-check text-green-600"></i>
+                        <span>Department Approvals</span>
+                    </a>
+
+                    <!-- Page 3: Invigilator Center -->
+                    <a href="{{ url_for('invigilator_dashboard') }}" class="px-3.5 py-2 rounded-lg hover:bg-gray-100 text-black transition flex items-center gap-1.5 border {% if '/invigilator' in request.path %}bg-gray-100 border-gray-300{% else %}border-transparent{% endif %}">
+                        <i class="fa-solid fa-flag-checkered text-amber-500"></i>
+                        <span>Invigilator Center</span>
+                    </a>
+
+                    <!-- Page 4: Central Admin Console -->
+                    <a href="{{ url_for('admin_dashboard') }}" class="px-3.5 py-2 rounded-lg hover:bg-gray-100 text-black transition flex items-center gap-1.5 border {% if '/admin' in request.path %}bg-gray-100 border-gray-300{% else %}border-transparent{% endif %}">
+                        <i class="fa-solid fa-shield-halved text-red-600"></i>
+                        <span>Admin Console</span>
+                    </a>
+
+                    <!-- Unified Logout button at top right -->
+                    {% if session.get('is_admin') %}
+                    <a href="{{ url_for('admin_logout') }}" class="px-3.5 py-1.5 bg-red-50 hover:bg-red-100 text-red-700 rounded-lg text-xs font-bold transition flex items-center gap-1.5 border border-red-200" title="Admin Logout">
+                        <i class="fa-solid fa-right-from-bracket"></i>
+                        <span>Logout</span>
+                    </a>
+                    {% elif session.get('is_invigilator') %}
+                    <a href="{{ url_for('invigilator_logout') }}" class="px-3.5 py-1.5 bg-red-50 hover:bg-red-100 text-red-700 rounded-lg text-xs font-bold transition flex items-center gap-1.5 border border-red-200" title="Invigilator Logout">
+                        <i class="fa-solid fa-right-from-bracket"></i>
+                        <span>Logout</span>
+                    </a>
+                    {% elif session.get('user_email') or session.get('approver_GM_email') or session.get('approver_VP_email') or session.get('approver_L3_email') or session.get('approver_L4_email') or session.get('approver_PRINTING_L1_email') or session.get('approver_PRINTING_L2_email') %}
+                    <a href="{{ url_for('auth_logout') }}" class="px-3.5 py-1.5 bg-red-50 hover:bg-red-100 text-red-700 rounded-lg text-xs font-bold transition flex items-center gap-1.5 border border-red-200" title="Logout">
+                        <i class="fa-solid fa-right-from-bracket"></i>
+                        <span>Logout</span>
+                    </a>
+                    {% endif %}
+                </nav>
+            </div>
+        </div>
+        <div class="yellow-accent-bar"></div>
+    </header>
+
+    <!-- Flash Messages Container -->
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-4 w-full">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="mb-3 p-4 rounded-xl flex items-center justify-between shadow-sm border 
+                        {% if category == 'success' %} bg-white text-green-900 border-green-300 border-l-8 border-l-green-600
+                        {% elif category == 'danger' %} bg-white text-red-900 border-red-300 border-l-8 border-l-red-600
+                        {% elif category == 'warning' %} bg-white text-yellow-900 border-yellow-300 border-l-8 border-l-yellow-500
+                        {% else %} bg-white text-blue-900 border-blue-300 border-l-8 border-l-blue-600 {% endif %}">
+                        <div class="flex items-center gap-3">
+                            <i class="fa-solid 
+                                {% if category == 'success' %} fa-circle-check text-green-600
+                                {% elif category == 'danger' %} fa-circle-xmark text-red-600
+                                {% elif category == 'warning' %} fa-triangle-exclamation text-yellow-500
+                                {% else %} fa-circle-info text-blue-600 {% endif %} text-lg"></i>
+                            <span class="text-sm font-semibold text-black">{{ message }}</span>
+                        </div>
+                        <button onclick="this.parentElement.remove()" class="text-gray-400 hover:text-black text-sm">
+                            <i class="fa-solid fa-xmark"></i>
+                        </button>
+                    </div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+    </div>
+
+    <!-- Main Body Content -->
+    <main class="flex-grow max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 w-full bg-white">
+        {% block content %}{% endblock %}
+    </main>
+
+    <!-- Clean White Footer -->
+    <footer class="bg-white text-black text-xs py-8 border-t border-gray-200 mt-auto">
+        <div class="max-w-7xl mx-auto px-4 text-center sm:flex sm:justify-between sm:items-center">
+            <div class="flex items-center justify-center sm:justify-start space-x-2">
+                <img src="{{ url_for('static', filename='img/renault_emblem_black.png') }}" alt="Renault" class="h-6 w-auto inline">
+                <p class="font-bold text-black">&copy; 2026 Renault Group. Renault Plant Testing Track Authorization System.</p>
+            </div>
+            <div class="mt-3 sm:mt-0 flex justify-center space-x-4 font-semibold text-gray-700">
+                <a href="{{ url_for('email_outbox') }}" class="hover:text-black transition flex items-center gap-1.5">
+                    <i class="fa-solid fa-envelope-open-text text-amber-500"></i>
+                    <span>Email Outbox Inspector</span>
+                </a>
+            </div>
+        </div>
+    </footer>
+
+    {% block scripts %}{% endblock %}
+</body>
+</html>
