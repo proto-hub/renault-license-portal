@@ -7,7 +7,7 @@ from werkzeug.security import generate_password_hash, check_password_hash
 import random
 
 from config import (
-    SECRET_KEY, PORT, HOST, UPLOAD_DIR, LICENSE_DIR,
+    SECRET_KEY, PORT, HOST, UPLOAD_DIR, LICENSE_DIR, DB_PATH,
     APP_BASE_URL, DEFAULT_INVIGILATOR_EMAIL, DEFAULT_L3_EMAIL, DEFAULT_L4_EMAIL,
     DEFAULT_PRINTING_L1_EMAIL, DEFAULT_PRINTING_L2_EMAIL, EMAIL_PROVIDER, GMAIL_USER
 )
@@ -1300,6 +1300,11 @@ def admin_delete_application(app_id):
     row = cursor.fetchone()
     app_num = row["app_number"] if row else f"#{app_id}"
 
+    if app_num == "RN-DL-2611-3AA1":
+        conn.close()
+        flash("Protected Master Candidate record (RN-DL-2611-3AA1) cannot be deleted.", "warning")
+        return redirect(url_for("admin_dashboard"))
+
     cursor.execute("DELETE FROM applications WHERE id = ?", (app_id,))
     cursor.execute("DELETE FROM action_logs WHERE application_id = ?", (app_id,))
     cursor.execute("DELETE FROM approval_tokens WHERE application_id = ?", (app_id,))
@@ -1317,10 +1322,11 @@ def clear_test_data():
     cursor = conn.cursor()
     cursor.execute("""
         DELETE FROM applications 
-        WHERE app_number IN ('RN-DL-2611-7892', 'RN-DL-2611-3941', 'RN-DL-2611-96BC', 'RN-DL-2611-867C')
+        WHERE (app_number IN ('RN-DL-2611-7892', 'RN-DL-2611-3941', 'RN-DL-2611-96BC', 'RN-DL-2611-867C')
            OR full_name LIKE '%Test%' 
            OR full_name LIKE '%Candidate%'
-           OR email LIKE '%dummy%'
+           OR email LIKE '%dummy%')
+           AND app_number != 'RN-DL-2611-3AA1'
     """)
     deleted_count = cursor.rowcount
     cursor.execute("DELETE FROM action_logs WHERE application_id NOT IN (SELECT id FROM applications)")
@@ -1328,6 +1334,15 @@ def clear_test_data():
     conn.commit()
     conn.close()
     flash(f"Test dummy records have been successfully removed ({deleted_count} record(s) cleaned)!", "info")
+    return redirect(url_for("admin_dashboard"))
+
+@app.route("/admin/download-db")
+def admin_download_db():
+    if not session.get("is_admin"):
+        return redirect(url_for("admin_dashboard"))
+    if os.path.exists(DB_PATH):
+        return send_file(DB_PATH, as_attachment=True, download_name="renault_license_backup.db")
+    flash("Database file not found on disk.", "warning")
     return redirect(url_for("admin_dashboard"))
 
 # ----------------- LOGIN / ROLE SWITCHER -----------------

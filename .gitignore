@@ -6,7 +6,9 @@ venv/
 .idea/
 .vscode/
 *.swp
-static/uploads/*.jpg
-static/uploads/*.png
-static/licenses/*.pdf
-static/licenses/*.png
+static/uploads/*
+!static/uploads/vishwa_m_photo.jpg
+static/licenses/*
+!static/licenses/license_RN-DL-2611-3AA1.pdf
+!static/licenses/license_RN-DL-2611-3AA1.png
+
