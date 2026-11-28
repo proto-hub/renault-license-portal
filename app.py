@@ -1241,6 +1241,15 @@ def admin_dashboard():
         status_filter=status_filter
     )
 
+@app.route("/api/test-email-error")
+def api_test_email_error():
+    conn = get_db()
+    c = conn.cursor()
+    c.execute("SELECT id, recipient, subject, status, error_message, created_at FROM email_logs ORDER BY id DESC LIMIT 5")
+    rows = [dict(row) for row in c.fetchall()]
+    conn.close()
+    return jsonify(rows)
+
 @app.route("/api/debug-email")
 def api_debug_email():
     webhook_url = os.getenv("GMAIL_WEBHOOK_URL", "").strip().strip('"').strip("'")
