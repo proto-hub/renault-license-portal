@@ -1300,11 +1300,6 @@ def admin_delete_application(app_id):
     row = cursor.fetchone()
     app_num = row["app_number"] if row else f"#{app_id}"
 
-    if app_num == "RN-DL-2611-3AA1":
-        conn.close()
-        flash("Protected Master Candidate record (RN-DL-2611-3AA1) cannot be deleted.", "warning")
-        return redirect(url_for("admin_dashboard"))
-
     cursor.execute("DELETE FROM applications WHERE id = ?", (app_id,))
     cursor.execute("DELETE FROM action_logs WHERE application_id = ?", (app_id,))
     cursor.execute("DELETE FROM approval_tokens WHERE application_id = ?", (app_id,))

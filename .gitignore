@@ -7,8 +7,6 @@ venv/
 .vscode/
 *.swp
 static/uploads/*
-!static/uploads/vishwa_m_photo.jpg
 static/licenses/*
-!static/licenses/license_RN-DL-2611-3AA1.pdf
-!static/licenses/license_RN-DL-2611-3AA1.png
+
 

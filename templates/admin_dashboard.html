@@ -21,11 +21,6 @@
             <a href="{{ url_for('admin_download_db') }}" class="px-3 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 border border-gray-300 rounded-lg text-xs font-bold transition flex items-center gap-1.5" title="Download full database snapshot">
                 <i class="fa-solid fa-download"></i> Backup DB
             </a>
-            <form action="{{ url_for('clear_test_data') }}" method="POST" onsubmit="return confirm('Remove all dummy test records? Real submissions will not be affected.');">
-                <button type="submit" class="px-3 py-2 bg-gray-100 hover:bg-red-50 text-gray-700 hover:text-red-700 border border-gray-300 rounded-lg text-xs font-bold transition flex items-center gap-1.5" title="Remove dummy test records">
-                    <i class="fa-solid fa-broom"></i> Clean Test Records
-                </button>
-            </form>
             <a href="{{ url_for('email_outbox') }}" class="px-4 py-2 bg-yellow-400 hover:bg-yellow-500 text-black rounded-lg text-xs font-black transition flex items-center gap-2 border border-yellow-500 shadow-sm">
                 <i class="fa-solid fa-envelope-open-text"></i> Email Outbox Inspector
             </a>
@@ -148,17 +143,11 @@
                                 <i class="fa-solid fa-id-card"></i> License
                             </a>
                             {% endif %}
-                            {% if app.app_number != 'RN-DL-2611-3AA1' %}
                             <form action="{{ url_for('admin_delete_application', app_id=app.id) }}" method="POST" class="inline" onsubmit="return confirm('Permanently delete application {{ app.app_number }} ({{ app.full_name }})?');">
-                                <button type="submit" class="text-red-600 hover:text-red-800 hover:underline text-xs font-semibold ml-2">
-                                    <i class="fa-solid fa-trash-can"></i> Delete
+                                <button type="submit" class="px-2.5 py-1 bg-red-50 hover:bg-red-100 text-red-700 hover:text-red-800 border border-red-200 rounded text-xs font-bold transition inline-flex items-center gap-1 ml-2" title="Permanently delete this record">
+                                    <i class="fa-solid fa-trash-can text-red-600"></i> Delete
                                 </button>
                             </form>
-                            {% else %}
-                            <span class="inline-flex items-center text-xs font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200 ml-2">
-                                <i class="fa-solid fa-shield-halved mr-1"></i> Protected
-                            </span>
-                            {% endif %}
                         </td>
                     </tr>
                     {% endfor %}
