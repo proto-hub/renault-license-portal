@@ -24,12 +24,13 @@ def create_action_token(application_id: int, stage: str, action: str):
     Generates a secure single-use token for email approval/rejection.
     """
     token = str(uuid.uuid4()).replace("-", "")
+    expires_at = datetime.datetime.now() + datetime.timedelta(days=7)
     conn = get_db()
     cursor = conn.cursor()
     cursor.execute("""
         INSERT INTO approval_tokens (token, application_id, stage, action, used, expires_at)
-        VALUES (?, ?, ?, ?, 0, datetime('now', '+7 days'))
-    """, (token, application_id, stage, action))
+        VALUES (?, ?, ?, ?, 0, ?)
+    """, (token, application_id, stage, action, expires_at))
     conn.commit()
     conn.close()
     return token

@@ -536,11 +536,12 @@ def api_auth_verify_otp_set_password():
 
     conn = get_db()
     cursor = conn.cursor()
+    now_dt = datetime.datetime.now()
     cursor.execute("""
         SELECT * FROM otp_codes 
-        WHERE LOWER(email) = LOWER(?) AND code = ? AND used = 0 AND expires_at > datetime('now')
+        WHERE LOWER(email) = LOWER(?) AND code = ? AND used = 0 AND expires_at > ?
         ORDER BY created_at DESC LIMIT 1
-    """, (email, code))
+    """, (email, code, now_dt))
     otp_row = cursor.fetchone()
 
     if not otp_row:
