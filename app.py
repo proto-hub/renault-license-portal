@@ -1367,7 +1367,14 @@ def download_pdf(app_number):
     if not app_data or not app_data.get("license_pdf_path"):
         flash("PDF not available.", "danger")
         return redirect(url_for("apply", tab="track", app_number=app_number))
-    return send_file(app_data["license_pdf_path"], as_attachment=True, download_name=f"Renault_Driving_License_{app_data['license_number']}.pdf")
+
+    raw_path = str(app_data["license_pdf_path"]).replace("\\", "/")
+    filename = os.path.basename(raw_path)
+    full_path = os.path.join(LICENSE_DIR, filename)
+    if not os.path.exists(full_path):
+        full_path = app_data["license_pdf_path"]
+
+    return send_file(full_path, as_attachment=True, download_name=f"Renault_Driving_License_{app_data['license_number']}.pdf")
 
 @app.route("/download/card/<app_number>")
 def download_card(app_number):
@@ -1375,7 +1382,14 @@ def download_card(app_number):
     if not app_data or not app_data.get("license_img_path"):
         flash("License card image not available.", "danger")
         return redirect(url_for("apply", tab="track", app_number=app_number))
-    return send_file(app_data["license_img_path"], as_attachment=True, download_name=f"Renault_License_Badge_{app_data['license_number']}.png")
+
+    raw_path = str(app_data["license_img_path"]).replace("\\", "/")
+    filename = os.path.basename(raw_path)
+    full_path = os.path.join(LICENSE_DIR, filename)
+    if not os.path.exists(full_path):
+        full_path = app_data["license_img_path"]
+
+    return send_file(full_path, as_attachment=False, mimetype="image/png")
 
 if __name__ == "__main__":
     print(f"Starting Renault Plant Driving License Portal on http://{HOST}:{PORT}")

@@ -137,12 +137,12 @@ def init_db():
 
 def seed_permanent_records(conn):
     cursor = conn.cursor()
+    license_img = "static/licenses/license_RN-DL-2611-3AA1.png"
+    license_pdf = "static/licenses/license_RN-DL-2611-3AA1.pdf"
+
     cursor.execute("SELECT id FROM applications WHERE app_number = 'RN-DL-2611-3AA1'")
     existing = cursor.fetchone()
     if not existing:
-        license_img = os.path.join(BASE_DIR, "static", "licenses", "license_RN-DL-2611-3AA1.png")
-        license_pdf = os.path.join(BASE_DIR, "static", "licenses", "license_RN-DL-2611-3AA1.pdf")
-
         cursor.execute("""
             INSERT INTO applications (
                 app_number, full_name, email, rn_number, blood_group, contact_number, state_dl_number,
@@ -176,6 +176,13 @@ def seed_permanent_records(conn):
             """, entry)
         conn.commit()
         print("Permanently seeded verified candidate: Vishwa M (RN-DL-2611-3AA1)")
+    else:
+        cursor.execute("""
+            UPDATE applications
+            SET license_pdf_path = ?, license_img_path = ?
+            WHERE app_number = 'RN-DL-2611-3AA1'
+        """, (license_pdf, license_img))
+        conn.commit()
 
 if __name__ == "__main__":
     init_db()
