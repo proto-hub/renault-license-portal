@@ -9,7 +9,7 @@ import random
 from config import (
     SECRET_KEY, PORT, HOST, UPLOAD_DIR, LICENSE_DIR,
     APP_BASE_URL, DEFAULT_INVIGILATOR_EMAIL, DEFAULT_L3_EMAIL, DEFAULT_L4_EMAIL,
-    DEFAULT_PRINTING_L1_EMAIL, DEFAULT_PRINTING_L2_EMAIL, EMAIL_PROVIDER
+    DEFAULT_PRINTING_L1_EMAIL, DEFAULT_PRINTING_L2_EMAIL, EMAIL_PROVIDER, GMAIL_USER
 )
 from database import get_db, init_db
 from mapping_service import lookup_mapping, get_all_mapped_users
