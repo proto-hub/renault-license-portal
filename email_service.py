@@ -1,6 +1,9 @@
 import smtplib
 import uuid
 import datetime
+import os
+import base64
+import requests
 from email.mime.multipart import MIMEMultipart
 from email.mime.text import MIMEText
 from email.mime.base import MIMEBase
@@ -42,8 +45,33 @@ def record_email_log(recipient: str, subject: str, body_html: str, status: str, 
 
 def send_email(recipient: str, subject: str, html_content: str, attachment_path: str = None):
     """
-    Sends email using either Gmail SMTP, Outlook SMTP, or records to Mock Log if credentials are not configured.
+    Sends email using Google Apps Script Webhook (Port 443 HTTPS), Gmail SMTP, or Outlook SMTP.
     """
+    # 1. First priority: Check if Google Apps Script Webhook is configured (bypasses Render SMTP port block via HTTPS Port 443)
+    webhook_url = os.getenv("GMAIL_WEBHOOK_URL", "").strip()
+    if webhook_url:
+        try:
+            payload = {
+                "to": recipient,
+                "subject": subject,
+                "html": html_content
+            }
+            if attachment_path and Path(attachment_path).exists():
+                with open(attachment_path, "rb") as f:
+                    payload["attachment_base64"] = base64.b64encode(f.read()).decode("utf-8")
+                    payload["attachment_name"] = Path(attachment_path).name
+
+            resp = requests.post(webhook_url, json=payload, timeout=25, allow_redirects=True)
+            if resp.status_code in [200, 201, 302]:
+                print(f"[HTTPS WEBHOOK SENT] to {recipient} via Google Apps Script")
+                record_email_log(recipient, subject, html_content, "SENT")
+                return True, "Email sent successfully via Google Apps Script Webhook"
+            else:
+                print(f"[WEBHOOK WARNING] Status code {resp.status_code}: {resp.text}")
+        except Exception as e:
+            print(f"[WEBHOOK ERROR] {e}, attempting direct SMTP fallback...")
+
+    # 2. Direct SMTP Fallback (for local development or paid tier)
     is_live = False
     sender_email = ""
     smtp_server = ""
