@@ -1289,6 +1289,25 @@ def resend_email(log_id):
         flash(f"Email re-sent to {row['recipient']}!", "success")
     return redirect(url_for("email_outbox"))
 
+@app.route("/admin/delete-application/<int:app_id>", methods=["POST"])
+def admin_delete_application(app_id):
+    if not session.get("is_admin"):
+        return redirect(url_for("admin_dashboard"))
+
+    conn = get_db()
+    cursor = conn.cursor()
+    cursor.execute("SELECT app_number, full_name FROM applications WHERE id = ?", (app_id,))
+    row = cursor.fetchone()
+    app_num = row["app_number"] if row else f"#{app_id}"
+
+    cursor.execute("DELETE FROM applications WHERE id = ?", (app_id,))
+    cursor.execute("DELETE FROM action_logs WHERE application_id = ?", (app_id,))
+    cursor.execute("DELETE FROM approval_tokens WHERE application_id = ?", (app_id,))
+    conn.commit()
+    conn.close()
+    flash(f"Application {app_num} permanently deleted.", "info")
+    return redirect(url_for("admin_dashboard"))
+
 @app.route("/admin/clear-test-data", methods=["POST"])
 def clear_test_data():
     if not session.get("is_admin"):
@@ -1296,12 +1315,19 @@ def clear_test_data():
 
     conn = get_db()
     cursor = conn.cursor()
-    cursor.execute("DELETE FROM applications WHERE app_number IN ('RN-DL-2611-96BC', 'RN-DL-2611-867C')")
+    cursor.execute("""
+        DELETE FROM applications 
+        WHERE app_number IN ('RN-DL-2611-7892', 'RN-DL-2611-3941', 'RN-DL-2611-96BC', 'RN-DL-2611-867C')
+           OR full_name LIKE '%Test%' 
+           OR full_name LIKE '%Candidate%'
+           OR email LIKE '%dummy%'
+    """)
+    deleted_count = cursor.rowcount
     cursor.execute("DELETE FROM action_logs WHERE application_id NOT IN (SELECT id FROM applications)")
     cursor.execute("DELETE FROM approval_tokens WHERE application_id NOT IN (SELECT id FROM applications)")
     conn.commit()
     conn.close()
-    flash("Test dummy records (RN-TRK-2026-0001 & 0002) have been successfully removed!", "info")
+    flash(f"Test dummy records have been successfully removed ({deleted_count} record(s) cleaned)!", "info")
     return redirect(url_for("admin_dashboard"))
 
 # ----------------- LOGIN / ROLE SWITCHER -----------------
