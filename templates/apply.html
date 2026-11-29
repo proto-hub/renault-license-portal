@@ -327,13 +327,13 @@
                             <strong class="text-red-600 font-bold text-sm">{{ app_data.blood_group }}</strong>
                         </div>
                         <div>
-                            <span class="text-gray-500 block text-[11px]">State Driving License:</span>
-                            <strong class="font-mono text-black text-xs">{{ app_data.state_dl_number }}</strong>
-                        </div>
-                        <div>
                             <span class="text-gray-500 block text-[11px]">Track Evaluation:</span>
                             <strong class="font-bold {% if app_data.test_result == 'PASS' %}text-green-600{% elif app_data.test_result == 'FAIL' %}text-red-600{% else %}text-gray-700{% endif %}">
-                                {{ app_data.test_result or 'Pending Track Test' }}
+                                {% if 'REJECTED' in app_data.status or app_data.current_stage == 'TERMINATED' %}
+                                    <span class="text-red-600 font-bold">Halted (Application Rejected)</span>
+                                {% else %}
+                                    {{ app_data.test_result or 'Pending Track Test' }}
+                                {% endif %}
                             </strong>
                         </div>
                         <div>
@@ -381,27 +381,139 @@
             <!-- Progression Lifecycle Stepper -->
             <div class="px-6 pb-6 space-y-3">
                 <h4 class="text-xs font-bold text-gray-800 uppercase tracking-wider">Approval & Test Track Progression:</h4>
+                
+                {% set st = app_data.status %}
+                {% set cs = app_data.current_stage %}
+                {% set tr = app_data.test_result %}
+
+                {# 0. Submission #}
+                {% set s0 = 'done' %}
+
+                {# 1. GM Review #}
+                {% if st == 'GM_REJECTED' %}
+                    {% set s1 = 'rejected' %}
+                {% elif st == 'PENDING_GM' or cs == 'GM' or st == 'APPLIED' %}
+                    {% set s1 = 'current' %}
+                {% else %}
+                    {% set s1 = 'done' %}
+                {% endif %}
+
+                {# 2. VP Review #}
+                {% if st == 'VP_REJECTED' %}
+                    {% set s2 = 'rejected' %}
+                {% elif st == 'PENDING_VP' or cs == 'VP' %}
+                    {% set s2 = 'current' %}
+                {% elif st in ['PENDING_L3', 'L3_REJECTED', 'PENDING_L4', 'L4_REJECTED', 'PENDING_TEST_TRACK', 'TEST_TRACK', 'TEST_FAILED', 'TEST_ABSENT', 'PENDING_PRINTING_L1', 'PRINTING_L1_REJECTED', 'PENDING_PRINTING_L2', 'PRINTING_L2_REJECTED', 'LICENSE_GENERATED'] or cs in ['L3', 'L4', 'TEST_TRACK', 'PRINTING_L1', 'PRINTING_L2', 'COMPLETED'] %}
+                    {% set s2 = 'done' %}
+                {% else %}
+                    {% set s2 = 'pending' %}
+                {% endif %}
+
+                {# 3. L3 Safety #}
+                {% if st == 'L3_REJECTED' %}
+                    {% set s3 = 'rejected' %}
+                {% elif st == 'PENDING_L3' or cs == 'L3' %}
+                    {% set s3 = 'current' %}
+                {% elif st in ['PENDING_L4', 'L4_REJECTED', 'PENDING_TEST_TRACK', 'TEST_TRACK', 'TEST_FAILED', 'TEST_ABSENT', 'PENDING_PRINTING_L1', 'PRINTING_L1_REJECTED', 'PENDING_PRINTING_L2', 'PRINTING_L2_REJECTED', 'LICENSE_GENERATED'] or cs in ['L4', 'TEST_TRACK', 'PRINTING_L1', 'PRINTING_L2', 'COMPLETED'] %}
+                    {% set s3 = 'done' %}
+                {% else %}
+                    {% set s3 = 'pending' %}
+                {% endif %}
+
+                {# 4. L4 Ops #}
+                {% if st == 'L4_REJECTED' %}
+                    {% set s4 = 'rejected' %}
+                {% elif st == 'PENDING_L4' or cs == 'L4' %}
+                    {% set s4 = 'current' %}
+                {% elif st in ['PENDING_TEST_TRACK', 'TEST_TRACK', 'TEST_FAILED', 'TEST_ABSENT', 'PENDING_PRINTING_L1', 'PRINTING_L1_REJECTED', 'PENDING_PRINTING_L2', 'PRINTING_L2_REJECTED', 'LICENSE_GENERATED'] or cs in ['TEST_TRACK', 'PRINTING_L1', 'PRINTING_L2', 'COMPLETED'] %}
+                    {% set s4 = 'done' %}
+                {% else %}
+                    {% set s4 = 'pending' %}
+                {% endif %}
+
+                {# 5. Track Test #}
+                {% if st == 'TEST_FAILED' or tr == 'FAIL' %}
+                    {% set s5 = 'rejected' %}
+                {% elif st == 'TEST_ABSENT' or tr == 'ABSENT' %}
+                    {% set s5 = 'absent' %}
+                {% elif cs == 'TEST_TRACK' or st == 'PENDING_TEST_TRACK' %}
+                    {% set s5 = 'current' %}
+                {% elif tr == 'PASS' or st in ['PENDING_PRINTING_L1', 'PRINTING_L1_REJECTED', 'PENDING_PRINTING_L2', 'PRINTING_L2_REJECTED', 'LICENSE_GENERATED'] or cs in ['PRINTING_L1', 'PRINTING_L2', 'COMPLETED'] %}
+                    {% set s5 = 'done' %}
+                {% else %}
+                    {% set s5 = 'pending' %}
+                {% endif %}
+
+                {# 6. Print L1 #}
+                {% if st == 'PRINTING_L1_REJECTED' %}
+                    {% set s6 = 'rejected' %}
+                {% elif st == 'PENDING_PRINTING_L1' or cs == 'PRINTING_L1' %}
+                    {% set s6 = 'current' %}
+                {% elif st in ['PENDING_PRINTING_L2', 'PRINTING_L2_REJECTED', 'LICENSE_GENERATED'] or cs in ['PRINTING_L2', 'COMPLETED'] %}
+                    {% set s6 = 'done' %}
+                {% else %}
+                    {% set s6 = 'pending' %}
+                {% endif %}
+
+                {# 7. Print L2 #}
+                {% if st == 'PRINTING_L2_REJECTED' %}
+                    {% set s7 = 'rejected' %}
+                {% elif st == 'PENDING_PRINTING_L2' or cs == 'PRINTING_L2' %}
+                    {% set s7 = 'current' %}
+                {% elif st == 'LICENSE_GENERATED' or cs == 'COMPLETED' %}
+                    {% set s7 = 'done' %}
+                {% else %}
+                    {% set s7 = 'pending' %}
+                {% endif %}
+
+                {% set step_items = [
+                    ('Submission', s0),
+                    ('1. GM Review', s1),
+                    ('2. VP Review', s2),
+                    ('3. L3 Safety', s3),
+                    ('4. L4 Ops', s4),
+                    ('5. Track Test', s5),
+                    ('6. Print L1', s6),
+                    ('7. Print L2', s7)
+                ] %}
+
                 <div class="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-8 gap-2 text-center text-xs">
-                    {% set steps = [
-                        ('Submission', 'SUBMISSION', app_data.status != 'APPLIED'),
-                        ('1. GM Review', 'GM', app_data.status not in ['PENDING_GM', 'GM_REJECTED']),
-                        ('2. VP Review', 'VP', app_data.status not in ['PENDING_GM', 'PENDING_VP', 'VP_REJECTED']),
-                        ('3. L3 Safety', 'L3', app_data.status not in ['PENDING_GM', 'PENDING_VP', 'PENDING_L3', 'L3_REJECTED']),
-                        ('4. L4 Ops', 'L4', app_data.status not in ['PENDING_GM', 'PENDING_VP', 'PENDING_L3', 'PENDING_L4', 'L4_REJECTED']),
-                        ('5. Track Test', 'TEST', app_data.test_result is not none and app_data.test_result != 'ABSENT'),
-                        ('6. Print L1', 'L1', app_data.status in ['PENDING_PRINTING_L2', 'LICENSE_GENERATED']),
-                        ('7. Print L2', 'L2', app_data.status == 'LICENSE_GENERATED')
-                    ] %}
-                    {% for name, code, is_done in steps %}
-                    <div class="p-2.5 rounded-xl border text-[11px] font-bold 
-                        {% if is_done %} bg-green-50 border-green-300 text-green-900 
-                        {% elif app_data.current_stage == code or (code == 'TEST' and app_data.current_stage == 'TEST_TRACK') %} bg-yellow-100 border-yellow-400 text-black font-black 
+                    {% for name, state in step_items %}
+                    <div class="p-2.5 rounded-xl border text-[11px] font-bold transition-all
+                        {% if state == 'done' %} bg-green-50 border-green-300 text-green-900 
+                        {% elif state == 'rejected' %} bg-red-100 border-red-500 text-red-900 shadow-sm
+                        {% elif state == 'absent' %} bg-orange-50 border-orange-300 text-orange-900
+                        {% elif state == 'current' %} bg-yellow-100 border-yellow-400 text-black font-black
                         {% else %} bg-gray-50 border-gray-200 text-gray-400 {% endif %}">
-                        <i class="fa-solid {% if is_done %}fa-check-circle text-green-600{% else %}fa-circle-dot{% endif %} block mb-1"></i>
+                        <i class="fa-solid 
+                            {% if state == 'done' %}fa-check-circle text-green-600
+                            {% elif state == 'rejected' %}fa-circle-xmark text-red-600
+                            {% elif state == 'absent' %}fa-user-clock text-orange-600
+                            {% elif state == 'current' %}fa-hourglass-half text-amber-600
+                            {% else %}fa-circle-dot text-gray-300{% endif %} block mb-1"></i>
                         <span>{{ name }}</span>
+                        {% if state == 'rejected' %}
+                            <span class="block text-[9px] text-red-700 uppercase font-black tracking-tight mt-0.5">Rejected</span>
+                        {% elif state == 'absent' %}
+                            <span class="block text-[9px] text-orange-700 uppercase font-black tracking-tight mt-0.5">Absent</span>
+                        {% elif state == 'current' %}
+                            <span class="block text-[9px] text-amber-800 uppercase font-bold tracking-tight mt-0.5">In Progress</span>
+                        {% endif %}
                     </div>
                     {% endfor %}
                 </div>
+
+                {% if 'REJECTED' in app_data.status or app_data.current_stage == 'TERMINATED' or app_data.test_result == 'FAIL' %}
+                <div class="mt-4 p-4 rounded-xl bg-red-50 border border-red-200 flex items-start gap-3">
+                    <i class="fa-solid fa-triangle-exclamation text-red-600 text-lg mt-0.5"></i>
+                    <div>
+                        <h5 class="text-xs font-bold text-red-900 uppercase tracking-wider">Application Halted at {{ app_data.status.replace('_', ' ') }}</h5>
+                        <p class="text-xs text-red-700 mt-1">
+                            <strong>Reason / Remarks:</strong> {{ app_data.rejection_reason or 'This application was rejected during the approval/testing workflow. Further progression has been permanently halted.' }}
+                        </p>
+                    </div>
+                </div>
+                {% endif %}
             </div>
         </div>
         {% endif %}

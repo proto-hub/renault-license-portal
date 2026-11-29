@@ -183,6 +183,50 @@
 
             {% set stage = app_data.current_stage %}
             {% set status = app_data.status %}
+            {% set tr = app_data.test_result %}
+
+            {# Standardized Progression State Computation #}
+            {# 1. GM #}
+            {% if status == 'GM_REJECTED' %}{% set s1 = 'rejected' %}
+            {% elif status == 'PENDING_GM' or stage == 'GM' or status == 'APPLIED' %}{% set s1 = 'current' %}
+            {% else %}{% set s1 = 'done' %}{% endif %}
+
+            {# 2. VP #}
+            {% if status == 'VP_REJECTED' %}{% set s2 = 'rejected' %}
+            {% elif status == 'PENDING_VP' or stage == 'VP' %}{% set s2 = 'current' %}
+            {% elif status in ['PENDING_L3', 'L3_REJECTED', 'PENDING_L4', 'L4_REJECTED', 'PENDING_TEST_TRACK', 'TEST_TRACK', 'TEST_FAILED', 'TEST_ABSENT', 'PENDING_PRINTING_L1', 'PRINTING_L1_REJECTED', 'PENDING_PRINTING_L2', 'PRINTING_L2_REJECTED', 'LICENSE_GENERATED'] or stage in ['L3', 'L4', 'TEST_TRACK', 'PRINTING_L1', 'PRINTING_L2', 'COMPLETED'] %}{% set s2 = 'done' %}
+            {% else %}{% set s2 = 'pending' %}{% endif %}
+
+            {# 3. L3 #}
+            {% if status == 'L3_REJECTED' %}{% set s3 = 'rejected' %}
+            {% elif status == 'PENDING_L3' or stage == 'L3' %}{% set s3 = 'current' %}
+            {% elif status in ['PENDING_L4', 'L4_REJECTED', 'PENDING_TEST_TRACK', 'TEST_TRACK', 'TEST_FAILED', 'TEST_ABSENT', 'PENDING_PRINTING_L1', 'PRINTING_L1_REJECTED', 'PENDING_PRINTING_L2', 'PRINTING_L2_REJECTED', 'LICENSE_GENERATED'] or stage in ['L4', 'TEST_TRACK', 'PRINTING_L1', 'PRINTING_L2', 'COMPLETED'] %}{% set s3 = 'done' %}
+            {% else %}{% set s3 = 'pending' %}{% endif %}
+
+            {# 4. L4 #}
+            {% if status == 'L4_REJECTED' %}{% set s4 = 'rejected' %}
+            {% elif status == 'PENDING_L4' or stage == 'L4' %}{% set s4 = 'current' %}
+            {% elif status in ['PENDING_TEST_TRACK', 'TEST_TRACK', 'TEST_FAILED', 'TEST_ABSENT', 'PENDING_PRINTING_L1', 'PRINTING_L1_REJECTED', 'PENDING_PRINTING_L2', 'PRINTING_L2_REJECTED', 'LICENSE_GENERATED'] or stage in ['TEST_TRACK', 'PRINTING_L1', 'PRINTING_L2', 'COMPLETED'] %}{% set s4 = 'done' %}
+            {% else %}{% set s4 = 'pending' %}{% endif %}
+
+            {# 5. Track #}
+            {% if status == 'TEST_FAILED' or tr == 'FAIL' %}{% set s5 = 'rejected' %}
+            {% elif status == 'TEST_ABSENT' or tr == 'ABSENT' %}{% set s5 = 'absent' %}
+            {% elif stage in ['INVIGILATOR', 'TEST_TRACK', 'REASSIGNED_NEXT_LOT'] or status == 'PENDING_TEST_TRACK' %}{% set s5 = 'current' %}
+            {% elif tr == 'PASS' or status in ['PENDING_PRINTING_L1', 'PRINTING_L1_REJECTED', 'PENDING_PRINTING_L2', 'PRINTING_L2_REJECTED', 'LICENSE_GENERATED'] or stage in ['PRINTING_L1', 'PRINTING_L2', 'COMPLETED'] %}{% set s5 = 'done' %}
+            {% else %}{% set s5 = 'pending' %}{% endif %}
+
+            {# 6. Print L1 #}
+            {% if status == 'PRINTING_L1_REJECTED' %}{% set s6 = 'rejected' %}
+            {% elif status == 'PENDING_PRINTING_L1' or stage == 'PRINTING_L1' %}{% set s6 = 'current' %}
+            {% elif status in ['PENDING_PRINTING_L2', 'PRINTING_L2_REJECTED', 'LICENSE_GENERATED'] or stage in ['PRINTING_L2', 'COMPLETED'] %}{% set s6 = 'done' %}
+            {% else %}{% set s6 = 'pending' %}{% endif %}
+
+            {# 7. Print L2 #}
+            {% if status == 'PRINTING_L2_REJECTED' %}{% set s7 = 'rejected' %}
+            {% elif status == 'PENDING_PRINTING_L2' or stage == 'PRINTING_L2' %}{% set s7 = 'current' %}
+            {% elif status == 'LICENSE_GENERATED' or stage == 'COMPLETED' %}{% set s7 = 'done' %}
+            {% else %}{% set s7 = 'pending' %}{% endif %}
 
             <div class="relative pl-6 border-l-2 border-gray-200 space-y-8">
                 <!-- Step 1: Submission -->
@@ -197,12 +241,14 @@
                 <!-- Step 2: GM Approval -->
                 <div class="relative">
                     <span class="absolute -left-[31px] top-0 w-6 h-6 rounded-full flex items-center justify-center text-xs text-white
-                        {% if 'GM_REJECTED' in status %} bg-red-500
-                        {% elif stage == 'GM' %} bg-yellow-400 text-black animate-pulse
-                        {% else %} bg-green-500 {% endif %}">
-                        {% if 'GM_REJECTED' in status %}<i class="fa-solid fa-xmark"></i>
-                        {% elif stage == 'GM' %}<i class="fa-solid fa-hourglass-half"></i>
-                        {% else %}<i class="fa-solid fa-check"></i>{% endif %}
+                        {% if s1 == 'rejected' %} bg-red-500
+                        {% elif s1 == 'current' %} bg-yellow-400 text-black animate-pulse
+                        {% elif s1 == 'done' %} bg-green-500
+                        {% else %} bg-gray-300 {% endif %}">
+                        {% if s1 == 'rejected' %}<i class="fa-solid fa-xmark"></i>
+                        {% elif s1 == 'current' %}<i class="fa-solid fa-hourglass-half"></i>
+                        {% elif s1 == 'done' %}<i class="fa-solid fa-check"></i>
+                        {% else %}<i class="fa-solid fa-circle text-[8px]"></i>{% endif %}
                     </span>
                     <h4 class="text-sm font-bold text-gray-800">2. General Manager (GM) Approval</h4>
                     <p class="text-xs text-gray-500 mt-0.5">
@@ -213,14 +259,14 @@
                 <!-- Step 3: VP Approval -->
                 <div class="relative">
                     <span class="absolute -left-[31px] top-0 w-6 h-6 rounded-full flex items-center justify-center text-xs text-white
-                        {% if 'VP_REJECTED' in status %} bg-red-500
-                        {% elif stage in ['SUBMISSION', 'GM'] %} bg-gray-300
-                        {% elif stage == 'VP' %} bg-yellow-400 text-black animate-pulse
-                        {% else %} bg-green-500 {% endif %}">
-                        {% if 'VP_REJECTED' in status %}<i class="fa-solid fa-xmark"></i>
-                        {% elif stage in ['SUBMISSION', 'GM'] %}<i class="fa-solid fa-circle text-[8px]"></i>
-                        {% elif stage == 'VP' %}<i class="fa-solid fa-hourglass-half"></i>
-                        {% else %}<i class="fa-solid fa-check"></i>{% endif %}
+                        {% if s2 == 'rejected' %} bg-red-500
+                        {% elif s2 == 'current' %} bg-yellow-400 text-black animate-pulse
+                        {% elif s2 == 'done' %} bg-green-500
+                        {% else %} bg-gray-300 {% endif %}">
+                        {% if s2 == 'rejected' %}<i class="fa-solid fa-xmark"></i>
+                        {% elif s2 == 'current' %}<i class="fa-solid fa-hourglass-half"></i>
+                        {% elif s2 == 'done' %}<i class="fa-solid fa-check"></i>
+                        {% else %}<i class="fa-solid fa-circle text-[8px]"></i>{% endif %}
                     </span>
                     <h4 class="text-sm font-bold text-gray-800">3. Vice President (VP) Approval</h4>
                     <p class="text-xs text-gray-500 mt-0.5">Reviewing Officer: <code class="font-mono text-gray-700">{{ app_data.vp_email }}</code></p>
@@ -229,14 +275,14 @@
                 <!-- Step 4: L3 Approval -->
                 <div class="relative">
                     <span class="absolute -left-[31px] top-0 w-6 h-6 rounded-full flex items-center justify-center text-xs text-white
-                        {% if 'L3_REJECTED' in status %} bg-red-500
-                        {% elif stage in ['SUBMISSION', 'GM', 'VP'] %} bg-gray-300
-                        {% elif stage == 'L3' %} bg-yellow-400 text-black animate-pulse
-                        {% else %} bg-green-500 {% endif %}">
-                        {% if 'L3_REJECTED' in status %}<i class="fa-solid fa-xmark"></i>
-                        {% elif stage in ['SUBMISSION', 'GM', 'VP'] %}<i class="fa-solid fa-circle text-[8px]"></i>
-                        {% elif stage == 'L3' %}<i class="fa-solid fa-hourglass-half"></i>
-                        {% else %}<i class="fa-solid fa-check"></i>{% endif %}
+                        {% if s3 == 'rejected' %} bg-red-500
+                        {% elif s3 == 'current' %} bg-yellow-400 text-black animate-pulse
+                        {% elif s3 == 'done' %} bg-green-500
+                        {% else %} bg-gray-300 {% endif %}">
+                        {% if s3 == 'rejected' %}<i class="fa-solid fa-xmark"></i>
+                        {% elif s3 == 'current' %}<i class="fa-solid fa-hourglass-half"></i>
+                        {% elif s3 == 'done' %}<i class="fa-solid fa-check"></i>
+                        {% else %}<i class="fa-solid fa-circle text-[8px]"></i>{% endif %}
                     </span>
                     <h4 class="text-sm font-bold text-gray-800">4. Level 3 (L3) Safety Authority Approval</h4>
                     <p class="text-xs text-gray-500 mt-0.5">Safety & Protocol Officer review.</p>
@@ -245,14 +291,14 @@
                 <!-- Step 5: L4 Approval -->
                 <div class="relative">
                     <span class="absolute -left-[31px] top-0 w-6 h-6 rounded-full flex items-center justify-center text-xs text-white
-                        {% if 'L4_REJECTED' in status %} bg-red-500
-                        {% elif stage in ['SUBMISSION', 'GM', 'VP', 'L3'] %} bg-gray-300
-                        {% elif stage == 'L4' %} bg-yellow-400 text-black animate-pulse
-                        {% else %} bg-green-500 {% endif %}">
-                        {% if 'L4_REJECTED' in status %}<i class="fa-solid fa-xmark"></i>
-                        {% elif stage in ['SUBMISSION', 'GM', 'VP', 'L3'] %}<i class="fa-solid fa-circle text-[8px]"></i>
-                        {% elif stage == 'L4' %}<i class="fa-solid fa-hourglass-half"></i>
-                        {% else %}<i class="fa-solid fa-check"></i>{% endif %}
+                        {% if s4 == 'rejected' %} bg-red-500
+                        {% elif s4 == 'current' %} bg-yellow-400 text-black animate-pulse
+                        {% elif s4 == 'done' %} bg-green-500
+                        {% else %} bg-gray-300 {% endif %}">
+                        {% if s4 == 'rejected' %}<i class="fa-solid fa-xmark"></i>
+                        {% elif s4 == 'current' %}<i class="fa-solid fa-hourglass-half"></i>
+                        {% elif s4 == 'done' %}<i class="fa-solid fa-check"></i>
+                        {% else %}<i class="fa-solid fa-circle text-[8px]"></i>{% endif %}
                     </span>
                     <h4 class="text-sm font-bold text-gray-800">5. Level 4 (L4) Operations Authority Approval</h4>
                     <p class="text-xs text-gray-500 mt-0.5">Plant Operations final pre-track authorization.</p>
@@ -261,23 +307,24 @@
                 <!-- Step 6: Test Track Evaluation -->
                 <div class="relative">
                     <span class="absolute -left-[31px] top-0 w-6 h-6 rounded-full flex items-center justify-center text-xs text-white
-                        {% if 'TEST_FAILED' in status %} bg-red-500
-                        {% elif status == 'TEST_ABSENT' %} bg-orange-500
-                        {% elif stage in ['INVIGILATOR', 'TEST_TRACK', 'REASSIGNED_NEXT_LOT'] %} bg-yellow-400 text-black animate-pulse
-                        {% elif stage in ['PRINTING_L1', 'PRINTING_L2', 'COMPLETED'] %} bg-green-500
+                        {% if s5 == 'rejected' %} bg-red-500
+                        {% elif s5 == 'absent' %} bg-orange-500
+                        {% elif s5 == 'current' %} bg-yellow-400 text-black animate-pulse
+                        {% elif s5 == 'done' %} bg-green-500
                         {% else %} bg-gray-300 {% endif %}">
-                        {% if 'TEST_FAILED' in status %}<i class="fa-solid fa-xmark"></i>
-                        {% elif status == 'TEST_ABSENT' %}<i class="fa-solid fa-rotate-right"></i>
-                        {% elif stage in ['PRINTING_L1', 'PRINTING_L2', 'COMPLETED'] %}<i class="fa-solid fa-check"></i>
-                        {% else %}<i class="fa-solid fa-flag-checkered text-[10px]"></i>{% endif %}
+                        {% if s5 == 'rejected' %}<i class="fa-solid fa-xmark"></i>
+                        {% elif s5 == 'absent' %}<i class="fa-solid fa-rotate-right"></i>
+                        {% elif s5 == 'current' %}<i class="fa-solid fa-flag-checkered text-[10px]"></i>
+                        {% elif s5 == 'done' %}<i class="fa-solid fa-check"></i>
+                        {% else %}<i class="fa-solid fa-circle text-[8px]"></i>{% endif %}
                     </span>
                     <h4 class="text-sm font-bold text-gray-800">6. Test Track Practical Evaluation (Invigilator)</h4>
                     <p class="text-xs text-gray-500 mt-0.5">
-                        {% if status == 'TEST_ABSENT' %}
+                        {% if status == 'TEST_ABSENT' or s5 == 'absent' %}
                             <span class="text-orange-600 font-semibold">Marked Absent. Automatically rescheduled to Next LOT.</span>
-                        {% elif app_data.test_result == 'PASS' %}
+                        {% elif app_data.test_result == 'PASS' or s5 == 'done' %}
                             <span class="text-green-600 font-semibold">Passed track evaluation!</span>
-                        {% elif app_data.test_result == 'FAIL' %}
+                        {% elif app_data.test_result == 'FAIL' or s5 == 'rejected' %}
                             <span class="text-red-600 font-semibold">Test failed.</span>
                         {% else %}
                             Pending track evaluation or LOT slot assignment.
@@ -288,13 +335,13 @@
                 <!-- Step 7: Printing Approvals (L1 & L2) -->
                 <div class="relative">
                     <span class="absolute -left-[31px] top-0 w-6 h-6 rounded-full flex items-center justify-center text-xs text-white
-                        {% if 'PRINTING' in status and 'REJECTED' in status %} bg-red-500
-                        {% elif stage in ['PRINTING_L1', 'PRINTING_L2'] %} bg-yellow-400 text-black animate-pulse
-                        {% elif stage == 'COMPLETED' %} bg-green-500
+                        {% if s6 == 'rejected' %} bg-red-500
+                        {% elif s6 == 'current' %} bg-yellow-400 text-black animate-pulse
+                        {% elif s6 == 'done' %} bg-green-500
                         {% else %} bg-gray-300 {% endif %}">
-                        {% if 'PRINTING' in status and 'REJECTED' in status %}<i class="fa-solid fa-xmark"></i>
-                        {% elif stage == 'COMPLETED' %}<i class="fa-solid fa-check"></i>
-                        {% elif stage in ['PRINTING_L1', 'PRINTING_L2'] %}<i class="fa-solid fa-hourglass-half"></i>
+                        {% if s6 == 'rejected' %}<i class="fa-solid fa-xmark"></i>
+                        {% elif s6 == 'current' %}<i class="fa-solid fa-hourglass-half"></i>
+                        {% elif s6 == 'done' %}<i class="fa-solid fa-check"></i>
                         {% else %}<i class="fa-solid fa-circle text-[8px]"></i>{% endif %}
                     </span>
                     <h4 class="text-sm font-bold text-gray-800">7. License Printing Sign-Off (L1 ➔ L2)</h4>
@@ -304,9 +351,13 @@
                 <!-- Step 8: License Issued -->
                 <div class="relative">
                     <span class="absolute -left-[31px] top-0 w-6 h-6 rounded-full flex items-center justify-center text-xs text-white
-                        {% if status == 'LICENSE_GENERATED' %} bg-green-500
+                        {% if s7 == 'rejected' %} bg-red-500
+                        {% elif s7 == 'current' %} bg-yellow-400 text-black animate-pulse
+                        {% elif s7 == 'done' %} bg-green-500
                         {% else %} bg-gray-300 {% endif %}">
-                        {% if status == 'LICENSE_GENERATED' %}<i class="fa-solid fa-award"></i>
+                        {% if s7 == 'rejected' %}<i class="fa-solid fa-xmark"></i>
+                        {% elif s7 == 'current' %}<i class="fa-solid fa-hourglass-half"></i>
+                        {% elif s7 == 'done' %}<i class="fa-solid fa-award"></i>
                         {% else %}<i class="fa-solid fa-id-card text-[10px]"></i>{% endif %}
                     </span>
                     <h4 class="text-sm font-bold text-gray-800">8. Digital License Generated & Emailed</h4>
