@@ -6,7 +6,12 @@ venv/
 .idea/
 .vscode/
 *.swp
+*.db
+*.sqlite3
 static/uploads/*
+!static/uploads/.gitkeep
 static/licenses/*
+!static/licenses/.gitkeep
+
 
 
