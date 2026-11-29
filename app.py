@@ -1288,6 +1288,26 @@ def api_debug_email():
         "commit": "52d841d-debug"
     })
 
+@app.route("/api/check-webhook-response")
+def check_webhook_response():
+    webhook_url = os.getenv("GMAIL_WEBHOOK_URL", "").strip().strip('"').strip("'")
+    if not webhook_url:
+        return jsonify({"error": "No GMAIL_WEBHOOK_URL configured"})
+    try:
+        import requests
+        payload = {
+            "to": "vishwamurugan24@gmail.com",
+            "subject": "System Diagnostics Quota Test",
+            "html": "<p>Diagnostics test to verify Google Apps Script response.</p>"
+        }
+        resp = requests.post(webhook_url, json=payload, timeout=20, allow_redirects=True)
+        return jsonify({
+            "status_code": resp.status_code,
+            "response_text": resp.text
+        })
+    except Exception as e:
+        return jsonify({"exception": str(e)})
+
 @app.route("/admin/outbox")
 def email_outbox():
     if not session.get("is_admin"):

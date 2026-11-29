@@ -64,12 +64,22 @@ def _send_email_worker(recipient: str, subject: str, html_content: str, attachme
                     payload["attachment_name"] = Path(attachment_path).name
 
             resp = requests.post(webhook_url, json=payload, timeout=25, allow_redirects=True)
-            if resp.status_code in [200, 201, 302]:
+            resp_body = resp.text.strip()
+            # Google Apps Script returns status: success or status: error in JSON, or throws an HTML exception
+            is_error = (
+                resp.status_code not in [200, 201, 302]
+                or "error" in resp_body.lower()
+                or "exception" in resp_body.lower()
+                or "quota" in resp_body.lower()
+                or "service invoked too many times" in resp_body.lower()
+            )
+
+            if not is_error:
                 print(f"[HTTPS WEBHOOK SENT] to {recipient} via Google Apps Script")
                 record_email_log(recipient, subject, html_content, "SENT")
                 return True, "Email sent successfully via Google Apps Script Webhook"
             else:
-                err_msg = f"Webhook error HTTP {resp.status_code}: {resp.text[:300]}"
+                err_msg = f"Webhook error (HTTP {resp.status_code}): {resp_body[:300]}"
                 print(f"[WEBHOOK WARNING] {err_msg}")
                 record_email_log(recipient, subject, html_content, "FAILED", err_msg)
                 return False, err_msg
