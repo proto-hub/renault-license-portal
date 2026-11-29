@@ -218,6 +218,14 @@ def init_db():
             created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
         );
         """)
+
+        # Ensure schema migrations for existing tables
+        try:
+            cursor.execute("ALTER TABLE lots ADD COLUMN IF NOT EXISTS title TEXT;")
+            cursor.execute("ALTER TABLE applications ADD COLUMN IF NOT EXISTS photo_base64 TEXT;")
+        except Exception as mig_err:
+            print("PostgreSQL migration note:", mig_err)
+
         conn.commit()
         conn.close()
         print("Neon PostgreSQL Database initialized successfully!")
