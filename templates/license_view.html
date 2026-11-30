@@ -42,7 +42,7 @@
                 <i class="fa-solid fa-arrow-left mr-1"></i> Back to Tracking Timeline
             </a>
             <div class="flex gap-3">
-                <a href="{{ url_for('download_card', app_number=app_data.app_number) }}" 
+                <a href="{{ url_for('download_card', app_number=app_data.app_number, download=1) }}" 
                    class="px-5 py-2.5 bg-yellow-400 hover:bg-yellow-500 text-black font-black rounded-lg transition border border-yellow-500 text-xs flex items-center gap-2 shadow-sm">
                     <i class="fa-solid fa-image"></i> Download Badge Image (PNG)
                 </a>

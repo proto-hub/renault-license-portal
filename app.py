@@ -45,6 +45,31 @@ def ensure_photo_on_disk(app_dict):
         except Exception as e:
             print("Error restoring photo from DB base64:", e)
 
+def ensure_license_files_on_disk(app_dict):
+    """
+    Ensures that generated license PNG card and PDF certificate exist on disk.
+    If missing (e.g. after cloud host / Render container restart or spin-down),
+    they are dynamically regenerated on the fly from database data.
+    """
+    if not app_dict or not app_dict.get("license_number"):
+        return None, None
+
+    ensure_photo_on_disk(app_dict)
+
+    app_number = app_dict.get("app_number", "temp")
+    expected_img = LICENSE_DIR / f"license_{app_number}.png"
+    expected_pdf = LICENSE_DIR / f"license_{app_number}.pdf"
+
+    if not expected_img.exists() or not expected_pdf.exists():
+        try:
+            img_path, pdf_path = generate_license_bundle(app_dict)
+            return img_path, pdf_path
+        except Exception as e:
+            print(f"Error auto-regenerating license bundle for {app_number}:", e)
+            return str(expected_img), str(expected_pdf)
+
+    return str(expected_img), str(expected_pdf)
+
 # Helper function to get single application dict
 def get_application_by_id(app_id: int):
     conn = get_db()
@@ -1414,37 +1439,46 @@ def view_license(app_number):
     if not app_data or not app_data.get("license_number"):
         flash("Driving license not yet issued for this application.", "warning")
         return redirect(url_for("apply", tab="track", app_number=app_number))
+    ensure_license_files_on_disk(app_data)
     return render_template("license_view.html", app_data=app_data)
 
 @app.route("/download/pdf/<app_number>")
 def download_pdf(app_number):
     app_data = get_application_by_number(app_number)
-    if not app_data or not app_data.get("license_pdf_path"):
-        flash("PDF not available.", "danger")
+    if not app_data or not app_data.get("license_number"):
+        flash("Driving license not yet issued for this application.", "warning")
         return redirect(url_for("apply", tab="track", app_number=app_number))
 
-    raw_path = str(app_data["license_pdf_path"]).replace("\\", "/")
-    filename = os.path.basename(raw_path)
-    full_path = os.path.join(LICENSE_DIR, filename)
-    if not os.path.exists(full_path):
-        full_path = app_data["license_pdf_path"]
+    _, pdf_path = ensure_license_files_on_disk(app_data)
+    if not pdf_path or not os.path.exists(pdf_path):
+        flash("PDF certificate is temporarily unavailable. Please try again in a moment.", "danger")
+        return redirect(url_for("apply", tab="track", app_number=app_number))
 
-    return send_file(full_path, as_attachment=True, download_name=f"Renault_Driving_License_{app_data['license_number']}.pdf")
+    return send_file(
+        pdf_path,
+        as_attachment=True,
+        download_name=f"Renault_Driving_License_{app_data['license_number']}.pdf"
+    )
 
 @app.route("/download/card/<app_number>")
 def download_card(app_number):
     app_data = get_application_by_number(app_number)
-    if not app_data or not app_data.get("license_img_path"):
-        flash("License card image not available.", "danger")
+    if not app_data or not app_data.get("license_number"):
+        flash("License card image not yet issued for this application.", "warning")
         return redirect(url_for("apply", tab="track", app_number=app_number))
 
-    raw_path = str(app_data["license_img_path"]).replace("\\", "/")
-    filename = os.path.basename(raw_path)
-    full_path = os.path.join(LICENSE_DIR, filename)
-    if not os.path.exists(full_path):
-        full_path = app_data["license_img_path"]
+    img_path, _ = ensure_license_files_on_disk(app_data)
+    if not img_path or not os.path.exists(img_path):
+        flash("License card image is temporarily unavailable. Please try again in a moment.", "danger")
+        return redirect(url_for("apply", tab="track", app_number=app_number))
 
-    return send_file(full_path, as_attachment=False, mimetype="image/png")
+    as_attachment = request.args.get("download") in ["1", "true", "yes"]
+    return send_file(
+        img_path,
+        as_attachment=as_attachment,
+        download_name=f"Renault_Driving_License_{app_data['license_number']}.png",
+        mimetype="image/png"
+    )
 
 if __name__ == "__main__":
     print(f"Starting Renault Plant Driving License Portal on http://{HOST}:{PORT}")
